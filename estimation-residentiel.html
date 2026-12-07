@@ -1,0 +1,2196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estimation du coût total des travaux — Maison standard au Québec (2026)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slatearch: {
+              950: '#0f172a',
+              900: '#1e293b',
+              800: '#293548',
+              700: '#334155',
+            },
+            forest: {
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+            },
+            stonewarm: {
+              50: '#faf9f6',
+              100: '#f4f2ed',
+              200: '#e7e4dc',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f4f2ed;
+      color: #1e293b;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Style cellule modifiable jaune pâle/dorée inspiré de Google Sheets */
+    .sheet-editable {
+      background-color: #fef9c3;
+      border: 1px solid #eab308;
+      transition: all 0.15s ease;
+    }
+    .sheet-editable:hover {
+      background-color: #fef08a;
+      border-color: #ca8a04;
+    }
+    .sheet-editable:focus {
+      background-color: #ffffff;
+      border-color: #166534;
+      box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.18);
+      outline: none;
+    }
+
+    .sheet-modified-badge {
+      position: relative;
+    }
+    .sheet-modified-badge::after {
+      content: '';
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: #d97706;
+    }
+
+    /* Transitions fluides des onglets */
+    .tab-panel {
+      animation: fadeSlideIn 0.22s ease-out;
+    }
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e7e4dc;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* Impression / PDF propre */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .shadow-sm, .shadow-md, .shadow-lg {
+        box-shadow: none !important;
+      }
+      .sheet-editable {
+        background-color: #fefce8 !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Notification Toast (remplace alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Modale de confirmation réinitialisation -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900">Réinitialiser le classeur ?</h3>
+      </div>
+      <p class="text-sm text-slate-600 leading-relaxed mb-6">
+        Toutes vos modifications personnalisées (quantités, prix unitaires, postes ajoutés et menus déroulants) seront remplacées par les valeurs exactes d'origine du fichier <span class="font-semibold text-slate-800">2026-12-07 MP estimation-cout-travaux-maison-quebec</span>.
+      </p>
+      <div class="flex justify-end gap-3">
+        <button id="cancel-reset-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+          Annuler
+        </button>
+        <button id="confirm-reset-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 transition cursor-pointer">
+          Oui, réinitialiser
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Ajouter un poste personnalisé -->
+  <div id="add-item-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Ajouter un poste personnalisé</h3>
+        <button id="close-add-modal-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="add-item-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Section cible (A à U)</label>
+          <select id="new-item-section" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-forest-800 focus:outline-none"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Description des travaux / matériaux</label>
+          <input id="new-item-desc" type="text" required placeholder="Ex. : Foyer au gaz naturel et manteau de cheminée" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-forest-800 focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Unité</label>
+            <select id="new-item-unit" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-forest-800 focus:outline-none">
+              <option value="forfait">forfait</option>
+              <option value="pi²">pi²</option>
+              <option value="pi lin.">pi lin.</option>
+              <option value="unité">unité</option>
+              <option value="voyage">voyage</option>
+              <option value="heure">heure</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Quantité</label>
+            <input id="new-item-qty" type="number" step="any" min="0" value="1" required class="w-full rounded-xl sheet-editable px-3 py-2.5 text-sm font-mono text-right text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Prix unitaire ($)</label>
+            <input id="new-item-price" type="number" step="any" min="0" value="2500" required class="w-full rounded-xl sheet-editable px-3 py-2.5 text-sm font-mono text-right text-slate-900" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Notes / Précisions (optionnel)</label>
+          <input id="new-item-note" type="text" placeholder="Ex. : Soumission préliminaire entrepreneur" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-forest-800 focus:outline-none" />
+        </div>
+        <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+          <input id="new-item-taxable" type="checkbox" checked class="w-4 h-4 rounded border-slate-300" />
+          Poste assujetti à la TPS / TVQ
+        </label>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" id="cancel-add-item-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+            Annuler
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-forest-800 hover:bg-forest-900 transition cursor-pointer">
+            Ajouter au devis
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EN-TÊTE PRINCIPAL + BANDEAU KPI FIXE -->
+  <header class="sticky top-0 z-30 bg-slatearch-950 text-white shadow-lg border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Barre supérieure titre & navigation onglets -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3.5 gap-3 border-b border-slate-800/80">
+        <div class="flex items-center gap-3">
+          <!-- Icône architecturale maison moderne -->
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center shadow-md shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 4l9 6.5M5 9.5V19a1 1 0 001 1h12a1 1 0 001-1V9.5M9 20v-6h6v6"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+                Estimation du coût total des travaux — Maison standard au Québec (2026)
+              </h1>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-amber-300 border border-slate-700">
+                2026-12-07 MP
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 hidden sm:block">
+              Plain-pied moderne 1 450 pi² RDC + garage attenant 350 pi² • Modèle interactif synchronisé
+            </p>
+          </div>
+        </div>
+
+        <!-- Navigation des 3 onglets Google Sheets -->
+        <nav aria-label="Onglets du classeur" class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 no-print overflow-x-auto">
+          <button data-tab="sommaire" class="tab-btn active flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-white text-slate-950 shadow-xs">
+            <span class="w-2 h-2 rounded-full bg-forest-700"></span>
+            1. Sommaire
+          </button>
+          <button data-tab="estimation" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap text-slate-300 hover:text-white transition cursor-pointer">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            2. Estimation A à Z
+          </button>
+          <button data-tab="hypotheses" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap text-slate-300 hover:text-white transition cursor-pointer">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            3. Hypothèses et sources
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bandeau KPI temps réel -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 py-3">
+        <!-- KPI 1 -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Coût total (taxes incl.)</p>
+            <p id="kpi-total-ttc" class="text-lg sm:text-xl font-extrabold font-mono text-emerald-400 mt-0.5">741 483 $</p>
+          </div>
+          <div class="hidden sm:flex w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- KPI 2 -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Projet hors terrain (B à U)</p>
+            <p id="kpi-hors-terrain" class="text-lg sm:text-xl font-bold font-mono text-white mt-0.5">495 500 $</p>
+          </div>
+          <span id="kpi-hors-terrain-sub" class="hidden sm:inline-block text-[11px] font-mono text-slate-400 bg-slate-800 px-2 py-0.5 rounded-md">
+            avant imprévus/taxes
+          </span>
+        </div>
+
+        <!-- KPI 3 -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Construction au pi² (D à S)</p>
+            <p id="kpi-cost-sqft" class="text-lg sm:text-xl font-bold font-mono text-amber-300 mt-0.5">290 $/pi²</p>
+          </div>
+          <span class="hidden sm:inline-block text-[11px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded-md">
+            1 450 pi² RDC
+          </span>
+        </div>
+
+        <!-- KPI 4 -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Réserve imprévus (<span id="kpi-contingency-rate">7,5 %</span>)</p>
+            <p id="kpi-contingency" class="text-lg sm:text-xl font-bold font-mono text-sky-300 mt-0.5">37 163 $</p>
+          </div>
+          <span id="kpi-taxes-badge" class="hidden sm:inline-block text-[11px] font-mono text-slate-300 bg-slate-800 px-2 py-0.5 rounded-md">
+            Taxes : 82 434 $
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENU PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- ONGLET 1 : SOMMAIRE                                                   -->
+    <!-- ===================================================================== -->
+    <section id="tab-sommaire" class="tab-panel space-y-6">
+
+      <!-- Carte En-tête Projet Architectural + Actions -->
+      <div class="bg-white rounded-2xl shadow-sm border border-stonewarm-200 overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12">
+          <!-- Illustration SVG architecturale d'un bungalow moderne québécois -->
+          <div class="lg:col-span-4 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 flex flex-col justify-between text-white relative overflow-hidden">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-300 border border-amber-400/30 mb-3">
+                Modèle de référence • Québec 2026
+              </span>
+              <h2 class="text-xl font-bold leading-snug">Maison plain-pied (bungalow) moderne</h2>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                Façade brique/pierre pâle &amp; déclin foncé, toit à faible pente, sous-sol non fini, conforme au Code de construction du Québec.
+              </p>
+            </div>
+
+            <!-- Illustration SVG épurée de la maison -->
+            <div class="my-4">
+              <svg viewBox="0 0 360 150" class="w-full h-auto rounded-xl bg-slate-950/50 border border-slate-700/60 p-2" role="img" aria-label="Illustration bungalow moderne québécois">
+                <!-- Ciel étoilé / halo doux -->
+                <circle cx="305" cy="30" r="14" fill="#fbbf24" fill-opacity="0.18"/>
+                <circle cx="305" cy="30" r="7" fill="#fbbf24" fill-opacity="0.55"/>
+                <!-- Sol / terrain -->
+                <rect x="10" y="124" width="340" height="16" rx="4" fill="#1e293b"/>
+                <line x1="10" y1="124" x2="350" y2="124" stroke="#475569" stroke-width="1.5"/>
+                <!-- Volume principal (Brique/pierre pâle) -->
+                <rect x="35" y="64" width="190" height="60" rx="2" fill="#e7e4dc"/>
+                <!-- Base pierre foncée -->
+                <rect x="35" y="112" width="190" height="12" fill="#475569"/>
+                <!-- Toit faible pente principal -->
+                <polygon points="26,64 130,44 234,64" fill="#334155"/>
+                <line x1="26" y1="64" x2="234" y2="64" stroke="#f59e0b" stroke-width="2"/>
+                <!-- Grande fenestration noire moderne -->
+                <rect x="52" y="76" width="54" height="32" rx="1.5" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+                <line x1="79" y1="76" x2="79" y2="108" stroke="#475569" stroke-width="1.5"/>
+                <!-- Porte d'entrée moderne -->
+                <rect x="122" y="78" width="22" height="46" rx="1" fill="#78350f" stroke="#1e293b" stroke-width="2"/>
+                <rect x="127" y="84" width="5" height="34" fill="#fef3c7" fill-opacity="0.65"/>
+                <!-- Fenêtre chambre -->
+                <rect x="160" y="78" width="48" height="26" rx="1.5" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+                <line x1="184" y1="78" x2="184" y2="104" stroke="#475569" stroke-width="1.5"/>
+                <!-- Garage attenant (Déclin foncé) -->
+                <rect x="225" y="72" width="98" height="52" rx="2" fill="#334155"/>
+                <polygon points="222,72 274,58 328,72" fill="#1e293b"/>
+                <!-- Porte de garage sectionnelle foncée avec vitres latérales -->
+                <rect x="242" y="82" width="64" height="42" rx="1.5" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+                <line x1="242" y1="92" x2="306" y2="92" stroke="#334155" stroke-width="1"/>
+                <line x1="242" y1="103" x2="306" y2="103" stroke="#334155" stroke-width="1"/>
+                <line x1="242" y1="114" x2="306" y2="114" stroke="#334155" stroke-width="1"/>
+                <!-- Petites vitres verticales porte garage -->
+                <rect x="296" y="85" width="6" height="5" fill="#fef3c7" fill-opacity="0.7"/>
+                <rect x="296" y="95" width="6" height="5" fill="#fef3c7" fill-opacity="0.7"/>
+                <rect x="296" y="106" width="6" height="5" fill="#fef3c7" fill-opacity="0.7"/>
+              </svg>
+            </div>
+
+            <!-- Caractéristiques rapides -->
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-700/70 text-center">
+              <div class="bg-slate-800/70 rounded-lg p-2">
+                <p class="text-sm font-bold text-white">1 450 pi²</p>
+                <p class="text-[10px] text-slate-400">Rez-de-chaussée</p>
+              </div>
+              <div class="bg-slate-800/70 rounded-lg p-2">
+                <p class="text-sm font-bold text-white">~350 pi²</p>
+                <p class="text-[10px] text-slate-400">Garage simple</p>
+              </div>
+              <div class="bg-slate-800/70 rounded-lg p-2">
+                <p class="text-sm font-bold text-white">3 ch. / 2 sdb</p>
+                <p class="text-[10px] text-slate-400">Sous-sol brut</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panneau de configuration rapide avec MENUS DÉROULANTS -->
+          <div class="lg:col-span-8 p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                    Paramètres du projet &amp; scénarios interactifs
+                  </h3>
+                  <p class="text-xs text-slate-500 mt-0.5">
+                    Les choix ci-dessous mettent à jour automatiquement les postes correspondants dans l'onglet « Estimation A à Z ».
+                  </p>
+                </div>
+
+                <!-- Boutons d'action -->
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                  <button id="btn-reset-all" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer" title="Revenir aux valeurs exactes du classeur Google Sheets">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
+                    </svg>
+                    Réinitialiser
+                  </button>
+                  <button id="btn-export-csv" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-forest-800 text-white hover:bg-forest-900 transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+                    </svg>
+                    Exporter en CSV
+                  </button>
+                  <button id="btn-print-pdf" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/>
+                    </svg>
+                    Imprimer / PDF
+                  </button>
+                </div>
+              </div>
+
+              <!-- Grille des 5 MENUS DÉROULANTS interactifs -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+                <!-- Dropdown 1 : Niveau de finition / Scénario -->
+                <div class="bg-stonewarm-50 p-3.5 rounded-xl border border-stonewarm-200">
+                  <label for="select-finish-level" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    1. Niveau de finition / Scénario
+                  </label>
+                  <select id="select-finish-level" class="w-full rounded-xl sheet-editable px-3 py-2.5 text-sm font-semibold text-slate-900 cursor-pointer">
+                    <option value="standard" selected>Standard</option>
+                    <option value="economique">Économique</option>
+                    <option value="superieur">Supérieur</option>
+                    <option value="haut_de_gamme">Haut de gamme</option>
+                    
+                  </select>
+                  <p class="text-[11px] text-slate-500 mt-1.5">
+                    <span id="finish-hint"></span><span id="finish-manual-note" class="hidden block mt-1.5 text-amber-800 font-semibold"><span id="finish-manual-text"></span> <button id="btn-clear-manual" type="button" class="underline cursor-pointer no-print">Rétablir</button></span>
+                  </p>
+                </div>
+
+                <!-- Dropdown 2 : Secteur du terrain -->
+                <div class="bg-stonewarm-50 p-3.5 rounded-xl border border-stonewarm-200">
+                  <label for="select-land-sector" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    2. Secteur du terrain (Poste A01)
+                  </label>
+                  <select id="select-land-sector" class="w-full rounded-xl sheet-editable px-3 py-2.5 text-sm font-semibold text-slate-900 cursor-pointer">
+                    <option value="120000" selected>Secteur moyen Québec — défaut (120 000 $)</option>
+                    <option value="35000">Rural / Région éloignée (35 000 $)</option>
+                    <option value="85000">Périurbain / Couronne (85 000 $)</option>
+                    <option value="225000">Urbain / Région de Québec ou Grand Montréal (225 000 $)</option>
+                    <option value="custom">Personnalisé (saisi dans le poste A01)</option>
+                  </select>
+                  <p class="text-[11px] text-slate-500 mt-1.5">
+                    Met à jour le prix unitaire du poste <span class="font-mono font-semibold">A01</span> et recalcule les taxes sur la partie taxable.
+                  </p>
+                </div>
+
+                <!-- Dropdown 3 : Services municipaux -->
+                <div class="bg-stonewarm-50 p-3.5 rounded-xl border border-stonewarm-200">
+                  <label for="select-municipal-services" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    3. Services municipaux (Postes C02 &amp; A05)
+                  </label>
+                  <select id="select-municipal-services" class="w-full rounded-xl sheet-editable px-3 py-2.5 text-sm font-semibold text-slate-900 cursor-pointer">
+                    <option value="municipal" selected>Aqueduc et égout municipal (C02 = 12 000 $, A05 = 0 $)</option>
+                    <option value="non_desservi">Terrain non desservi — Puits artésien &amp; fosse septique (C02 = 28 500 $, A05 = 1 800 $)</option>
+                    <option value="custom">Personnalisé (modifié dans A05 / C02)</option>
+                  </select>
+                  <p class="text-[11px] text-slate-500 mt-1.5">
+                    Inclut automatiquement l'étude de percolation (A05) et l'installation septique/puits si non desservi.
+                  </p>
+                </div>
+
+                <!-- Dropdown 4 : Taux de réserve pour imprévus -->
+                <div class="bg-stonewarm-50 p-3.5 rounded-xl border border-stonewarm-200">
+                  <label for="select-contingency-rate" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    4. Taux de réserve pour imprévus
+                  </label>
+                  <select id="select-contingency-rate" class="w-full rounded-xl sheet-editable px-3 py-2.5 text-sm font-semibold text-slate-900 cursor-pointer">
+                    <option value="0.05">5,0 % — Projet très encadré / clé en main fixe</option>
+                    <option value="0.075" selected>7,5 % — Défaut (appliqué sur les sections B à U)</option>
+                    <option value="0.10">10,0 % — Recommandé en autoconstruction ou sol complexe</option>
+                    <option value="0.15">15,0 % — Coussin maximal / forte volatilité des matériaux</option>
+                  </select>
+                  <p class="text-[11px] text-slate-500 mt-1.5">
+                    Appliqué sur le sous-total des sections B à U (terrain et frais d'acquisition de la section A exclus), avant calcul des taxes TPS et TVQ.
+                  </p>
+                </div>
+
+                <!-- Dropdown 5 : Admissibilité taxes / remboursement habitation neuve -->
+                <div class="md:col-span-2 bg-stonewarm-50 p-3.5 rounded-xl border border-stonewarm-200">
+                  <label for="select-tax-regime" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    5. Régime de taxes &amp; remboursement habitation neuve (TPS 5 % + TVQ 9,975 %)
+                  </label>
+                  <select id="select-tax-regime" class="w-full rounded-xl sheet-editable px-3 py-2.5 text-sm font-semibold text-slate-900 cursor-pointer">
+                    <option value="standard_hors_terrain" selected>Terrain A01 exonéré (vendeur particulier) — droits de mutation non taxables (défaut)</option>
+                    <option value="terrain_taxable">Terrain A01 taxable (achat auprès d'un promoteur / entrepreneur assujetti) — droits de mutation non taxables</option>
+                    <option value="remboursement_neuf">Estimation avec remboursement partiel TPS/TVQ habitation neuve (et bonification premier achat)</option>
+                  </select>
+                  <p id="tax-regime-desc" class="text-[11px] text-slate-500 mt-1.5">
+                    Le terrain (A01) est exonéré (vendeur particulier) et les droits de mutation (A03) ne sont pas taxables : les taxes s'appliquent sur les autres postes + imprévus.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grille principale Sommaire : Tableau A à U (gauche) + Graphique & Synthèse financière (droite) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Tableau Résumé par section (A à U) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-stonewarm-200 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50/70">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Résumé par section (A à U)</h3>
+              <p class="text-xs text-slate-500">Cliquez sur une section pour ouvrir et modifier son détail dans l'onglet « Estimation A à Z ».</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-forest-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg self-start sm:self-auto">
+              <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+              Synchronisé
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-600 border-b border-slate-200">
+                  <th class="py-3 px-4">Code &amp; Section</th>
+                  <th class="py-3 px-4 text-right">Montant ($)</th>
+                  <th class="py-3 px-4 text-right">% Sous-total</th>
+                  <th class="py-3 px-4 w-32 hidden sm:table-cell">Proportion</th>
+                </tr>
+              </thead>
+              <tbody id="summary-sections-tbody" class="divide-y divide-slate-100 text-sm">
+                <!-- Généré dynamiquement en JS -->
+              </tbody>
+              <tfoot class="bg-slate-900 text-white text-sm font-semibold">
+                <tr>
+                  <td class="py-3.5 px-4">SOUS-TOTAL TRAVAUX &amp; TERRAIN (Sections A à U)</td>
+                  <td id="summary-subtotal-au" class="py-3.5 px-4 text-right font-mono text-base">623 700 $</td>
+                  <td class="py-3.5 px-4 text-right font-mono">100,0 %</td>
+                  <td class="py-3.5 px-4 hidden sm:table-cell"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Colonne droite : Récapitulatif financier complet + Graphique SVG pur -->
+        <div class="lg:col-span-5 space-y-6">
+
+          <!-- Bloc Récapitulatif Financier Final -->
+          <div class="bg-white rounded-2xl shadow-sm border border-stonewarm-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/70">
+              <h3 class="text-base font-bold text-slate-900">Synthèse budgétaire &amp; taxes (Québec)</h3>
+              <p class="text-xs text-slate-500">Imprévus calculés sur B à U (terrain et acquisition exclus) — taxes sur les postes assujettis</p>
+            </div>
+            <div class="p-5 space-y-3 text-sm">
+              <div class="flex justify-between items-center py-1">
+                <span class="text-slate-600">Sous-total sections A à U</span>
+                <span id="fin-subtotal-au" class="font-mono font-semibold text-slate-900">623 700 $</span>
+              </div>
+              <div class="flex justify-between items-center py-1 text-slate-500 text-xs">
+                <span>• Dont Terrain &amp; acquisition (section A)</span>
+                <span id="fin-land-only" class="font-mono">128 200 $</span>
+              </div>
+              <div class="flex justify-between items-center py-1 text-slate-500 text-xs border-b border-slate-100 pb-2.5">
+                <span>• Dont Construction &amp; frais (sections B à U)</span>
+                <span id="fin-const-only" class="font-mono">495 500 $</span>
+              </div>
+
+              <div class="flex justify-between items-center py-1">
+                <span class="text-slate-700 font-medium">Réserve pour imprévus (<span id="fin-cont-pct">7,5 %</span> sur B à U)</span>
+                <span id="fin-contingency" class="font-mono font-semibold text-amber-700">+ 37 163 $</span>
+              </div>
+
+              <div class="flex justify-between items-center py-2 px-3 rounded-xl bg-slate-100 font-bold text-slate-900">
+                <span>Sous-total avant taxes</span>
+                <span id="fin-before-tax" class="font-mono">670 478 $</span>
+              </div>
+
+              <div class="pt-1 space-y-2">
+                <div class="flex justify-between items-center text-xs text-slate-500">
+                  <span>Assiette taxable (TPS / TVQ) <span class="text-slate-400">— exclus : <span id="fin-nontaxable" class="font-mono">0 $</span></span></span>
+                  <span id="fin-taxable-base" class="font-mono">538 363 $</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-600">TPS (5,0 %)</span>
+                  <span id="fin-tps" class="font-mono font-medium text-slate-800">26 918 $</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-600">TVQ (9,975 %)</span>
+                  <span id="fin-tvq" class="font-mono font-medium text-slate-800">53 702 $</span>
+                </div>
+                <div id="fin-rebate-row" class="hidden flex justify-between items-center text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg text-xs font-semibold">
+                  <span>Remboursement habitation neuve estimé</span>
+                  <span id="fin-rebate" class="font-mono">- 0 $</span>
+                </div>
+              </div>
+
+              <div class="mt-4 pt-3 border-t-2 border-slate-900 flex justify-between items-center bg-forest-900 text-white p-4 rounded-xl shadow-sm">
+                <div>
+                  <span class="block text-xs uppercase tracking-wider text-emerald-200 font-semibold">Coût total estimé</span>
+                  <span class="text-xs text-emerald-100/80">Taxes incluses</span>
+                </div>
+                <span id="fin-grand-total" class="text-2xl font-extrabold font-mono text-white">741 483 $</span>
+              </div>
+
+              <!-- Ratios clés -->
+              <div class="grid grid-cols-2 gap-3 pt-2">
+                <div class="bg-stonewarm-50 border border-stonewarm-200 rounded-xl p-3">
+                  <p class="text-[11px] text-slate-500 font-medium">Construction (D à S) / pi²</p>
+                  <p id="fin-sqft-const" class="text-base font-bold font-mono text-slate-900 mt-0.5">290 $/pi²</p>
+                  <p class="text-[10px] text-slate-400">Structure, mécanique, finitions, garage</p>
+                </div>
+                <div class="bg-stonewarm-50 border border-stonewarm-200 rounded-xl p-3">
+                  <p class="text-[11px] text-slate-500 font-medium">Coût global TTC / pi²</p>
+                  <p id="fin-sqft-total" class="text-base font-bold font-mono text-slate-900 mt-0.5">511 $/pi²</p>
+                  <p class="text-[10px] text-slate-400">Terrain et taxes inclus</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Graphique Visuel SVG Pur de Répartition des Coûts -->
+          <div class="bg-white rounded-2xl shadow-sm border border-stonewarm-200 p-5">
+            <div class="mb-4">
+              <h3 class="text-base font-bold text-slate-900">Répartition par grande catégorie</h3>
+              <p class="text-xs text-slate-500">Ventilation du budget total (taxes et imprévus inclus)</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-6">
+              <!-- Anneau Donut SVG pur -->
+              <div class="relative w-44 h-44 shrink-0">
+                <svg id="donut-chart-svg" viewBox="0 0 120 120" class="w-full h-full -rotate-90" role="img" aria-label="Graphique de répartition des coûts">
+                  <circle cx="60" cy="60" r="46" fill="none" stroke="#e2e8f0" stroke-width="16"></circle>
+                  <!-- Segments injectés en JS -->
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                  <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Total TTC</span>
+                  <span id="donut-center-total" class="text-sm font-extrabold font-mono text-slate-900">741 483 $</span>
+                </div>
+              </div>
+
+              <!-- Légende interactive -->
+              <div id="donut-legend" class="flex-1 w-full space-y-2.5 text-xs">
+                <!-- Généré dynamiquement en JS -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ONGLET 2 : ESTIMATION A À Z                                           -->
+    <!-- ===================================================================== -->
+    <section id="tab-estimation" class="tab-panel hidden space-y-5">
+
+      <!-- Barre d'outils de filtrage et recherche -->
+      <div class="bg-white rounded-2xl shadow-sm border border-stonewarm-200 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Estimation détaillée — Sections A à U</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Les cellules <span class="inline-block px-1.5 py-0.2 rounded bg-yellow-100 border border-yellow-400 text-slate-800 font-medium">jaune pâle</span> sont modifiables en direct (Quantité, Prix unitaire, Unité).
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button id="btn-expand-all" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+              Tout déplier
+            </button>
+            <button id="btn-collapse-all" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+              Tout replier
+            </button>
+            <button id="btn-open-add-modal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-forest-800 text-white hover:bg-forest-900 transition shadow-xs cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+              </svg>
+              Ajouter un poste personnalisé
+            </button>
+          </div>
+        </div>
+
+        <!-- Filtres : Section + Statut + Recherche -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-100 no-print">
+          <!-- Menu déroulant filtre Section -->
+          <div class="md:col-span-5">
+            <label for="filter-section" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              Filtrer par Section (A à U)
+            </label>
+            <select id="filter-section" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-forest-800 focus:outline-none cursor-pointer">
+              <option value="ALL">Toutes les sections (A à U)</option>
+              <!-- Options A à U injectées dynamiquement -->
+            </select>
+          </div>
+
+          <!-- Menu déroulant filtre Statut -->
+          <div class="md:col-span-3">
+            <label for="filter-status" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              Statut / Type de poste
+            </label>
+            <select id="filter-status" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-forest-800 focus:outline-none cursor-pointer">
+              <option value="ALL">Tous les postes</option>
+              <option value="ACTIVE">Postes actifs (&gt; 0 $)</option>
+              <option value="ZERO">Postes optionnels / à 0 $</option>
+              <option value="MODIFIED">Postes modifiés ou ajoutés</option>
+            </select>
+          </div>
+
+          <!-- Recherche rapide -->
+          <div class="md:col-span-4">
+            <label for="search-items" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              Recherche rapide (code ou mot-clé)
+            </label>
+            <div class="relative">
+              <input id="search-items" type="text" placeholder="Ex. : quartz, excavation, K03, thermopompe..." class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2.5 text-sm text-slate-800 focus:border-forest-800 focus:outline-none" />
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+              </svg>
+              <button id="clear-search-btn" class="hidden absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700 cursor-pointer" title="Effacer la recherche">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conteneur des sections A à U -->
+      <div id="estimation-sections-container" class="space-y-4">
+        <!-- Généré dynamiquement en JS -->
+      </div>
+
+      <!-- Pied de page récapitulatif de l'onglet Estimation A à Z -->
+      <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <p class="text-xs uppercase tracking-wider text-amber-300 font-semibold">Total général du devis détaillé (A à U)</p>
+          <p class="text-xs text-slate-300">
+            Inclut les 21 sections (<span id="est-foot-au" class="font-mono font-semibold text-white">623 700 $</span>) + Imprévus (<span id="est-foot-cont" class="font-mono text-amber-300">37 163 $</span>) + TPS/TVQ (<span id="est-foot-tax" class="font-mono text-sky-300">80 620 $</span>)
+          </p>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="text-right">
+            <span class="block text-[11px] text-slate-400">Coût total taxes incluses</span>
+            <span id="est-foot-ttc" class="text-2xl font-extrabold font-mono text-emerald-400">741 483 $</span>
+          </div>
+          <button onclick="switchTab('sommaire')" class="px-4 py-2.5 rounded-xl bg-white text-slate-950 text-xs font-bold hover:bg-slate-100 transition cursor-pointer no-print">
+            Voir le Sommaire →
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ONGLET 3 : HYPOTHÈSES ET SOURCES                                      -->
+    <!-- ===================================================================== -->
+    <section id="tab-hypotheses" class="tab-panel hidden space-y-6">
+
+      <div class="bg-white rounded-2xl shadow-sm border border-stonewarm-200 p-6 sm:p-8">
+        <div class="border-b border-slate-200 pb-5 mb-6">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200 mb-2">
+            Documentation &amp; Méthodologie • Décembre 2026
+          </span>
+          <h2 class="text-2xl font-bold text-slate-900">Hypothèses de calcul, repères de marché et sources</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Cadre de référence utilisé pour l'établissement des coûts unitaires et des ratios de construction résidentielle neuve au Québec en 2026.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          <!-- Bloc 1 : Maison type retenue -->
+          <div class="bg-stonewarm-50 rounded-2xl p-5 border border-stonewarm-200">
+            <div class="flex items-center gap-2.5 mb-3">
+              <div class="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center font-bold text-sm">1</div>
+              <h3 class="text-base font-bold text-slate-900">Maison type retenue</h3>
+            </div>
+            <ul class="space-y-2.5 text-sm text-slate-700 leading-relaxed">
+              <li class="flex items-start gap-2">
+                <span class="text-forest-700 font-bold mt-0.5">•</span>
+                <span><strong>Typologie :</strong> Plain-pied (bungalow) contemporain de <strong>1 450 pi²</strong> au rez-de-chaussée, avec garage simple attenant d'environ <strong>350 pi²</strong>.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-forest-700 font-bold mt-0.5">•</span>
+                <span><strong>Configuration :</strong> 3 chambres à coucher au rez-de-chaussée, aire ouverte cuisine/salon/salle à manger, 2 salles de bain complètes.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-forest-700 font-bold mt-0.5">•</span>
+                <span><strong>Sous-sol :</strong> Fondation en béton coulé de pleine hauteur, isolée et avec plomberie brute sous dalle, mais <strong>non fini</strong> (divisions, gypse et revêtements de sol du sous-sol exclus).</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-forest-700 font-bold mt-0.5">•</span>
+                <span><strong>Enveloppe &amp; normes :</strong> Conforme au <em>Code de construction du Québec</em> (efficacité énergétique Novoclimat / Partie 11), fenestration hybride PVC/aluminium, façade maçonnerie pâle et déclin foncé, toit à faible pente.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-forest-700 font-bold mt-0.5">•</span>
+                <span><strong>Niveau de finition :</strong> Standard milieu de gamme 2026 (armoires sur mesure mélamine/polymère, comptoirs de quartz, bois d'ingénierie, thermopompe et VRC).</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Bloc 2 : Repères de prix utilisés (Québec, 2026) -->
+          <div class="bg-stonewarm-50 rounded-2xl p-5 border border-stonewarm-200">
+            <div class="flex items-center gap-2.5 mb-3">
+              <div class="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center font-bold text-sm">2</div>
+              <h3 class="text-base font-bold text-slate-900">Repères de prix utilisés (Québec, 2026)</h3>
+            </div>
+            <div class="space-y-3 text-sm text-slate-700">
+              <div class="bg-white p-3.5 rounded-xl border border-slate-200">
+                <p class="font-semibold text-slate-900 mb-1.5">Coût de construction clé en main (hors terrain et taxes) :</p>
+                <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                  <div class="p-2 rounded-lg bg-slate-100">
+                    <span class="block font-bold text-slate-800">200 – 250 $/pi²</span>
+                    <span class="text-slate-500">Économique</span>
+                  </div>
+                  <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200">
+                    <span class="block font-bold text-forest-800">280 – 325 $/pi²</span>
+                    <span class="text-forest-700">Standard 2026</span>
+                  </div>
+                  <div class="p-2 rounded-lg bg-amber-50 border border-amber-200">
+                    <span class="block font-bold text-amber-900">400 $+ /pi²</span>
+                    <span class="text-amber-800">Haut de gamme</span>
+                  </div>
+                </div>
+              </div>
+              <ul class="space-y-2 text-sm text-slate-700">
+                <li class="flex items-start gap-2">
+                  <span class="text-forest-700 font-bold mt-0.5">•</span>
+                  <span><strong>Terrain :</strong> 35 000 $ (rural) à 225 000 $+ (urbain/couronne); valeur médiane retenue : <strong>120 000 $</strong>.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-forest-700 font-bold mt-0.5">•</span>
+                  <span><strong>Excavation &amp; fondations :</strong> 75 000 $ à 95 000 $ combinés selon la nature du sol (roc, argile, nappe phréatique).</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-forest-700 font-bold mt-0.5">•</span>
+                  <span><strong>Branchements, permis &amp; arpentage :</strong> 18 000 $ à 25 000 $ en secteur desservi (aqueduc/égout municipal).</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-amber-600 font-bold mt-0.5">!</span>
+                  <span><strong>Impact des frais connexes :</strong> Dans ce modèle, le terrain et son acquisition, les honoraires, les frais municipaux, l'aménagement extérieur, les frais de chantier, les imprévus et les taxes ajoutent <strong id="hyp-overhead">+0 %</strong> au coût de construction pur (sections D à S), dont <strong id="hyp-overhead-noland">+0 %</strong> hors terrain et frais d'acquisition (section A).</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Bloc 3 : Taxes et remboursements -->
+          <div class="bg-stonewarm-50 rounded-2xl p-5 border border-stonewarm-200">
+            <div class="flex items-center gap-2.5 mb-3">
+              <div class="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center font-bold text-sm">3</div>
+              <h3 class="text-base font-bold text-slate-900">Taxes et remboursements (TPS / TVQ)</h3>
+            </div>
+            <ul class="space-y-2.5 text-sm text-slate-700 leading-relaxed">
+              <li class="flex items-start gap-2">
+                <span class="text-forest-700 font-bold mt-0.5">•</span>
+                <span><strong>Taxes applicables au Québec :</strong> TPS fédérale de <strong>5,0 %</strong> et TVQ provinciale de <strong>9,975 %</strong> (taux combiné effectif de <strong>14,975 %</strong>).</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-forest-700 font-bold mt-0.5">•</span>
+                <span><strong>Assiette taxable par défaut :</strong> Le terrain acheté d'un particulier (A01) et les droits de mutation (A03) sont exclus de l'assiette. Les autres frais d'acquisition, les travaux, matériaux, honoraires et imprévus sont taxables. La réserve pour imprévus est calculée sur les sections B à U seulement, jamais sur le terrain.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-forest-700 font-bold mt-0.5">•</span>
+                <span><strong>Remboursement partiel pour habitation neuve :</strong> Le remboursement provincial TVQ disparaît progressivement au-delà de 200 000 $ (nul à 225 000 $+). Au fédéral, le remboursement TPS standard s'estompe entre 350 000 $ et 450 000 $, sous réserve de la <strong>bonification fédérale pour premier achat d'une habitation neuve (projet de loi C-4)</strong> pouvant s'appliquer selon l'admissibilité de l'acheteur.</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Bloc 4 : Ce qui n'est pas inclus -->
+          <div class="bg-stonewarm-50 rounded-2xl p-5 border border-stonewarm-200">
+            <div class="flex items-center gap-2.5 mb-3">
+              <div class="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center font-bold text-sm">4</div>
+              <h3 class="text-base font-bold text-slate-900">Ce qui n'est pas inclus dans l'estimation</h3>
+            </div>
+            <ul class="space-y-2 text-sm text-slate-700 leading-relaxed">
+              <li class="flex items-start gap-2">
+                <span class="text-rose-600 font-bold mt-0.5">✕</span>
+                <span><strong>Frais financiers et hypothécaires :</strong> Intérêts intercalaires durant les déboursés progressifs, frais de dossier bancaire et prime d'assurance prêt hypothécaire (SCHL / Sagen).</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-rose-600 font-bold mt-0.5">✕</span>
+                <span><strong>Finition complète du sous-sol :</strong> Aménagement de chambres additionnelles, salle familiale ou salle de bain au sous-sol (prévoir 35 000 $ à 65 000 $ supplémentaires).</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-rose-600 font-bold mt-0.5">✕</span>
+                <span><strong>Équipements récréatifs et électroménagers :</strong> Piscine creusée/hors terre, spa, cabanon, électroménagers, habillage de fenêtres (stores/rideaux) et ameublement.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-rose-600 font-bold mt-0.5">✕</span>
+                <span><strong>Puits artésien et installation septique :</strong> Non inclus dans le scénario municipal par défaut (activable en un clic via le menu déroulant <em>« Services municipaux »</em> du Sommaire).</span>
+              </li>
+            </ul>
+          </div>
+
+        </div>
+
+        <!-- Sources consultées + Avertissement légal -->
+        <div class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200">
+            <h3 class="text-base font-bold text-slate-900 mb-3">Sources consultées (décembre 2026)</h3>
+            <ul class="space-y-3 text-sm">
+              <li class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div>
+                  <p class="font-semibold text-slate-900">ZoneRéno</p>
+                  <p class="text-xs text-slate-500">Guides de prix construction neuve et rénovation au Québec (2026)</p>
+                </div>
+                <a href="https://www.zonereno.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-700 transition">
+                  Consulter ↗
+                </a>
+              </li>
+              <li class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div>
+                  <p class="font-semibold text-slate-900">Item Construction</p>
+                  <p class="text-xs text-slate-500">Coût de construction d'une maison neuve au pied carré au Québec</p>
+                </div>
+                <a href="https://itemconstruction.ca" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-700 transition">
+                  Consulter ↗
+                </a>
+              </li>
+              <li class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div>
+                  <p class="font-semibold text-slate-900">Groupe Héritage</p>
+                  <p class="text-xs text-slate-500">Repères budgétaires maisons plain-pied et projets résidentiels Québec</p>
+                </div>
+                <a href="https://groupeheritage.ca" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-700 transition">
+                  Consulter ↗
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="lg:col-span-6 bg-amber-50/80 rounded-2xl p-5 border border-amber-200 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2 text-amber-900 font-bold text-base mb-2">
+                <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                </svg>
+                Avertissement légal &amp; bonnes pratiques au Québec
+              </div>
+              <p class="text-xs sm:text-sm text-amber-950/85 leading-relaxed mb-3">
+                Cette estimation budgétaire est fournie à titre indicatif et éducatif seulement. Les prix réels varient selon la région administrative du Québec, la topographie et la capacité portante du terrain, la disponibilité des sous-traitants et la fluctuation des matériaux.
+              </p>
+              <ul class="space-y-1.5 text-xs text-amber-950/90">
+                <li>• Exigez au minimum <strong>3 soumissions écrites détaillées</strong> auprès d'entrepreneurs généraux titulaires d'une licence valide de la <strong>Régie du bâtiment du Québec (RBQ)</strong>.</li>
+                <li>• Vérifiez l'accréditation obligatoire auprès de la <strong>Garantie de construction résidentielle (GCR)</strong> avant tout versement d'acompte.</li>
+                <li>• Faites valider les plans et devis définitifs avant la signature du contrat à forfait ou à coût majoré.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- PIED DE PAGE -->
+  <footer class="bg-white border-t border-stonewarm-200 py-4 mt-8 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>Classeur interactif basé sur <span class="font-semibold text-slate-700">2026-12-07 MP estimation-cout-travaux-maison-quebec</span> • Sauvegarde locale automatique activée</p>
+      <p>Surface de référence : 1 450 pi² RDC + garage 350 pi² • Taxes Québec (TPS 5 % + TVQ 9,975 %)</p>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIQUE JAVASCRIPT COMPLÈTE & SYNCHRONISATION TEMPS RÉEL              -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * DONNÉES D'ORIGINE DU CLASSEUR GOOGLE SHEETS (2026-12-07 MP)
+     * Total des 21 sections (A à U) : 623 700 $
+     *   dont terrain et acquisition (A) : 128 200 $ — construction et frais (B à U) : 495 500 $
+     * Réserve imprévus (7,5 % sur B à U, terrain exclu) : 37 163 $
+     * Sous-total avant taxes : 660 863 $
+     * Assiette taxable (A01 et A03 exclus + imprévus) : 538 363 $
+     * TPS 5 % : 26 918 $ — TVQ 9,975 % : 53 702 $
+     * Coût total TTC : 741 483 $
+     */
+    const LIVING_AREA_SQFT = 1450;
+    const STORAGE_KEY = 'qc_house_est_2026_v1';
+
+    // Sections de construction pure (structure, enveloppe, mécanique, finitions, garage)
+    const CONSTRUCTION_SECTIONS = 'DEFGHIJKLMNOPQRS'.split('');
+
+    // Plafond INDICATIF du remboursement TPS habitation neuve (scénario 3) — à valider avec un comptable
+    const NEW_HOME_REBATE_CAP = 18500;
+
+    // Multiplicateurs par type de poste pour chaque scénario de finition
+    const FINISH_MULTIPLIERS = {
+      economique:    { interior: 0.72, envelope: 0.80, exterior: 0.75, mep: 0.88, none: 1.0 },
+      standard:      { interior: 1.00, envelope: 1.00, exterior: 1.00, mep: 1.00, none: 1.0 },
+      superieur:     { interior: 1.24, envelope: 1.18, exterior: 1.15, mep: 1.10, none: 1.0 },
+      haut_de_gamme: { interior: 1.48, envelope: 1.35, exterior: 1.30, mep: 1.22, none: 1.0 }
+    };
+    const FINISH_LABELS = { economique: 'Économique', standard: 'Standard Québec 2026 (base)', superieur: 'Supérieur', haut_de_gamme: 'Haut de gamme' };
+    const TIER_LABELS = { interior: 'Intérieur', envelope: 'Enveloppe', exterior: 'Extérieur', mep: 'Mécanique' };
+
+    // Échappement HTML pour tout texte saisi par l'utilisateur injecté via innerHTML
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    const SECTIONS_META = [
+      { id: 'A', title: 'Terrain et acquisition', category: 'terrain' },
+      { id: 'B', title: 'Études, plans et professionnels', category: 'frais' },
+      { id: 'C', title: 'Permis, branchements et frais municipaux', category: 'frais' },
+      { id: 'D', title: 'Excavation et terrassement', category: 'structure' },
+      { id: 'E', title: 'Fondations et béton', category: 'structure' },
+      { id: 'F', title: 'Charpente et structure', category: 'structure' },
+      { id: 'G', title: 'Toiture', category: 'structure' },
+      { id: 'H', title: 'Revêtement extérieur', category: 'structure' },
+      { id: 'I', title: 'Portes et fenêtres', category: 'structure' },
+      { id: 'J', title: 'Isolation et étanchéité à l\'air', category: 'structure' },
+      { id: 'K', title: 'Plomberie', category: 'mecanique' },
+      { id: 'L', title: 'Électricité', category: 'mecanique' },
+      { id: 'M', title: 'Chauffage, ventilation et climatisation', category: 'mecanique' },
+      { id: 'N', title: 'Gypse, joints et peinture', category: 'finition' },
+      { id: 'O', title: 'Revêtements de plancher', category: 'finition' },
+      { id: 'P', title: 'Cuisine', category: 'finition' },
+      { id: 'Q', title: 'Salles de bain (2 salles complètes)', category: 'finition' },
+      { id: 'R', title: 'Menuiserie de finition et rangement', category: 'finition' },
+      { id: 'S', title: 'Garage (simple, attenant ~350 pi²)', category: 'finition' },
+      { id: 'T', title: 'Aménagement extérieur', category: 'frais' },
+      { id: 'U', title: 'Frais de chantier et gestion', category: 'frais' }
+    ];
+
+    const DEFAULT_ITEMS = [
+      // Section A — 128 200 $
+      { code: 'A01', section: 'A', desc: 'Achat du terrain', unit: 'forfait', qty: 1, price: 120000, note: 'Terrain résidentiel prêt à bâtir (secteur moyen Québec)', finishTier: 'none', taxable: false },
+      { code: 'A02', section: 'A', desc: 'Frais de notaire (acte d\'achat et hypothèque)', unit: 'forfait', qty: 1, price: 1800, note: 'Honoraires et déboursés de publication', finishTier: 'none' },
+      { code: 'A03', section: 'A', desc: 'Droits de mutation (« taxe de bienvenue »)', unit: 'forfait', qty: 1, price: 2500, note: 'Non assujetti à la TPS/TVQ — calculé selon barème municipal sur le terrain', finishTier: 'none', taxable: false },
+      { code: 'A04', section: 'A', desc: 'Certificat de localisation et arpentage (implantation)', unit: 'forfait', qty: 1, price: 3900, note: 'Piquetage, implantation fondations et certificat final', finishTier: 'none' },
+      { code: 'A05', section: 'A', desc: 'Test de percolation / étude septique', unit: 'forfait', qty: 1, price: 0, note: '0 $ si aqueduc/égout municipal (activer si terrain non desservi)', finishTier: 'none' },
+
+      // Section B — 16 600 $
+      { code: 'B01', section: 'B', desc: 'Plans d\'architecture / technologue professionnel', unit: 'forfait', qty: 1, price: 8500, note: 'Plans complets de construction et élévations', finishTier: 'none' },
+      { code: 'B02', section: 'B', desc: 'Étude de sol / géotechnique', unit: 'forfait', qty: 1, price: 2500, note: 'Forage et capacité portante du sol', finishTier: 'none' },
+      { code: 'B03', section: 'B', desc: 'Ingénieur en structure (poutres, fermes, fondations)', unit: 'forfait', qty: 1, price: 3200, note: 'Calculs de charges et plans scellés', finishTier: 'none' },
+      { code: 'B04', section: 'B', desc: 'Designer d\'intérieur / choix de finitions', unit: 'forfait', qty: 1, price: 1500, note: 'Plans cuisine/SDB et harmonisation matériaux', finishTier: 'none' },
+      { code: 'B05', section: 'B', desc: 'Évaluation bancaire / inspection pré-livraison', unit: 'forfait', qty: 1, price: 900, note: 'Inspection GCR / réception de l\'ouvrage', finishTier: 'none' },
+
+      // Section C — 21 400 $
+      { code: 'C01', section: 'C', desc: 'Permis de construction municipal', unit: 'forfait', qty: 1, price: 3000, note: 'Tarification municipale selon valeur des travaux', finishTier: 'none' },
+      { code: 'C02', section: 'C', desc: 'Branchement aqueduc et égout municipal', unit: 'forfait', qty: 1, price: 12000, note: 'Raccordement rue à la résidence (ou puits/septique)', finishTier: 'none' },
+      { code: 'C03', section: 'C', desc: 'Branchement Hydro-Québec (entrée souterraine/aérienne)', unit: 'forfait', qty: 1, price: 2500, note: 'Frais de raccordement réseau électrique', finishTier: 'none' },
+      { code: 'C04', section: 'C', desc: 'Branchement télécom / fibre internet', unit: 'forfait', qty: 1, price: 500, note: 'Conduit et entrée de service', finishTier: 'none' },
+      { code: 'C05', section: 'C', desc: 'Enregistrement Garantie de construction résidentielle (GCR)', unit: 'forfait', qty: 1, price: 1200, note: 'Protection obligatoire bâtiment neuf', finishTier: 'none' },
+      { code: 'C06', section: 'C', desc: 'Assurance chantier et responsabilité civile', unit: 'forfait', qty: 1, price: 2200, note: 'Couverture durant toute la durée des travaux', finishTier: 'none' },
+
+      // Section D — 24 000 $
+      { code: 'D01', section: 'D', desc: 'Déboisement / défrichage et essouchage', unit: 'forfait', qty: 1, price: 3500, note: 'Préparation de l\'aire d\'implantation', finishTier: 'none' },
+      { code: 'D02', section: 'D', desc: 'Excavation des fondations et du garage', unit: 'forfait', qty: 1, price: 11500, note: 'Creusage en sol standard sans dynamitage de roc', finishTier: 'none' },
+      { code: 'D03', section: 'D', desc: 'Remblai granulaire et compaction', unit: 'forfait', qty: 1, price: 4500, note: 'Pierre concassée 0-3/4 et remblai périphérique', finishTier: 'none' },
+      { code: 'D04', section: 'D', desc: 'Nivellement final du terrain (pentes de drainage)', unit: 'forfait', qty: 1, price: 2500, note: 'Mise en forme avant terrassement', finishTier: 'none' },
+      { code: 'D05', section: 'D', desc: 'Gestion et transport des sols excédentaires', unit: 'forfait', qty: 1, price: 2000, note: 'Disposition hors site si requis', finishTier: 'none' },
+
+      // Section E — 59 000 $
+      { code: 'E01', section: 'E', desc: 'Coffrage et béton — semelles de fondation', unit: 'forfait', qty: 1, price: 9500, note: 'Béton 25 MPa avec armatures', finishTier: 'none' },
+      { code: 'E02', section: 'E', desc: 'Murs de fondation en béton coulé (8 pi)', unit: 'forfait', qty: 1, price: 21000, note: 'Inclus murs hors-gel du garage attenant', finishTier: 'none' },
+      { code: 'E03', section: 'E', desc: 'Dalle de béton du sous-sol (4 po) et pare-vapeur', unit: 'forfait', qty: 1, price: 8500, note: 'Béton poli à la truelle mécanique', finishTier: 'none' },
+      { code: 'E04', section: 'E', desc: 'Dalle structurale de béton du garage (avec pente)', unit: 'forfait', qty: 1, price: 6500, note: 'Béton 32 MPa avec treillis / fibre', finishTier: 'none' },
+      { code: 'E05', section: 'E', desc: 'Imperméabilisation des fondations et membrane', unit: 'forfait', qty: 1, price: 3200, note: 'Enduit bitumineux + membrane drainante', finishTier: 'none' },
+      { code: 'E06', section: 'E', desc: 'Drain français, pierre nette et bassin de captation (puisard)', unit: 'forfait', qty: 1, price: 4800, note: 'Conforme BNQ avec cheminées de nettoyage', finishTier: 'none' },
+      { code: 'E07', section: 'E', desc: 'Perron, escalier avant en béton et paliers', unit: 'forfait', qty: 1, price: 5500, note: 'Entrée principale en béton architecturale', finishTier: 'none' },
+
+      // Section F — 63 500 $
+      { code: 'F01', section: 'F', desc: 'Plancher du RDC (poutrelles ajourées / solives d\'ingénierie)', unit: 'forfait', qty: 1, price: 16500, note: 'Poutre d\'acier et colonnes ajustables au sous-sol', finishTier: 'none' },
+      { code: 'F02', section: 'F', desc: 'Murs extérieurs (2x6) et divisions intérieures (2x4)', unit: 'forfait', qty: 1, price: 22000, note: 'Hauteur plafonds 9 pi au RDC', finishTier: 'none' },
+      { code: 'F03', section: 'F', desc: 'Fermes de toit préfabriquées (toit à faible pente)', unit: 'forfait', qty: 1, price: 14500, note: 'Inclus charpente du toit du garage', finishTier: 'none' },
+      { code: 'F04', section: 'F', desc: 'Pontage contreplaqué/OSB, fourrures et quincaillerie structurale', unit: 'forfait', qty: 1, price: 10500, note: 'Main-d\'œuvre charpentier et levage', finishTier: 'none' },
+
+      // Section G — 19 095 $
+      { code: 'G01', section: 'G', desc: 'Revêtement de toiture (membrane élastomère / bardeaux faible pente)', unit: 'forfait', qty: 1, price: 13595, note: 'Adapté à la faible pente du bungalow moderne', finishTier: 'envelope' },
+      { code: 'G02', section: 'G', desc: 'Solins métalliques, évents de plomberie et ventilation de toit', unit: 'forfait', qty: 1, price: 2700, note: 'Acier prépeint noir mat', finishTier: 'envelope' },
+      { code: 'G03', section: 'G', desc: 'Gouttières en aluminium sans joint et descentes pluviales', unit: 'forfait', qty: 1, price: 2800, note: 'Couleur assortie aux fascias', finishTier: 'envelope' },
+
+      // Section H — 33 000 $
+      { code: 'H01', section: 'H', desc: 'Maçonnerie brique / pierre pâle et base en pierre foncée', unit: 'forfait', qty: 1, price: 16500, note: 'Façade principale et retours architecturaux', finishTier: 'envelope' },
+      { code: 'H02', section: 'H', desc: 'Déclin foncé effet bois (fibre de ciment / acier / bois d\'ingénierie)', unit: 'forfait', qty: 1, price: 11500, note: 'Façades latérales, arrière et accents', finishTier: 'envelope' },
+      { code: 'H03', section: 'H', desc: 'Soffites ventilés, fascias aluminium et moulures extérieures', unit: 'forfait', qty: 1, price: 5000, note: 'Finition complète des avant-toits', finishTier: 'envelope' },
+
+      // Section I — 27 100 $
+      { code: 'I01', section: 'I', desc: 'Fenêtres hybrides PVC/aluminium haute performance (noires)', unit: 'forfait', qty: 1, price: 18500, note: 'Double/triple vitrage Low-E Argon homologué Energy Star', finishTier: 'envelope' },
+      { code: 'I02', section: 'I', desc: 'Porte d\'entrée principale moderne (avec imposte/latérale) et porte de service', unit: 'forfait', qty: 1, price: 4200, note: 'Acier isolé et serrurerie contemporaine', finishTier: 'envelope' },
+      { code: 'I03', section: 'I', desc: 'Porte-patio / porte jardin grande dimension (8 pi)', unit: 'forfait', qty: 1, price: 4400, note: 'Accès terrasse arrière', finishTier: 'envelope' },
+
+      // Section J — 17 000 $
+      { code: 'J01', section: 'J', desc: 'Isolation murs (R-24.5+) et fondations uréthane giclé / panneaux rigides', unit: 'forfait', qty: 1, price: 9500, note: 'Ceinture de plancher isolée à l\'uréthane', finishTier: 'none' },
+      { code: 'J02', section: 'J', desc: 'Isolation de l\'entretoit en cellulose soufflée (R-60)', unit: 'forfait', qty: 1, price: 4500, note: 'Inclus déflecteurs de ventilation', finishTier: 'none' },
+      { code: 'J03', section: 'J', desc: 'Pare-air, pare-vapeur scellé et test d\'infiltrométrie', unit: 'forfait', qty: 1, price: 3000, note: 'Étanchéité supérieure aux exigences du Code', finishTier: 'none' },
+
+      // Section K — 21 600 $
+      { code: 'K01', section: 'K', desc: 'Tuyauterie brute PEX/ABS et renvois sous dalle (inclus attente SDB sous-sol)', unit: 'forfait', qty: 1, price: 8800, note: 'Plomberie complète RDC + garage', finishTier: 'mep' },
+      { code: 'K02', section: 'K', desc: 'Chauffe-eau 60 gallons, clapets anti-retour et raccordements', unit: 'forfait', qty: 1, price: 3200, note: 'Installation certifiée CMMTQ', finishTier: 'mep' },
+      { code: 'K03', section: 'K', desc: 'Appareils sanitaires et robinetterie (2 salles de bain, cuisine, buanderie)', unit: 'forfait', qty: 1, price: 9600, note: 'Toilettes, robinets noirs/chrome, valves thermostatiques', finishTier: 'interior' },
+
+      // Section L — 18 800 $
+      { code: 'L01', section: 'L', desc: 'Entrée électrique 200A, panneau et câblage complet de la maison', unit: 'forfait', qty: 1, price: 11500, note: 'Installation maître électricien CMEQ', finishTier: 'mep' },
+      { code: 'L02', section: 'L', desc: 'Luminaires encastrés DEL, suspensions îlot et éclairage extérieur', unit: 'forfait', qty: 1, price: 4800, note: 'Fourniture et installation complète', finishTier: 'interior' },
+      { code: 'L03', section: 'L', desc: 'Pré-filage borne de recharge VÉ (garage) et détecteurs fumée/CO', unit: 'forfait', qty: 1, price: 2500, note: 'Circuit 240V / 50A dédié au garage', finishTier: 'mep' },
+
+      // Section M — 24 000 $
+      { code: 'M01', section: 'M', desc: 'Thermopompe centrale / murale haute efficacité (-25 °C)', unit: 'forfait', qty: 1, price: 11500, note: 'Chauffage et climatisation complète du RDC', finishTier: 'mep' },
+      { code: 'M02', section: 'M', desc: 'Échangeur d\'air récupérateur de chaleur (VRC) et réseau de conduits', unit: 'forfait', qty: 1, price: 6500, note: 'Équilibrage des débits inclus', finishTier: 'mep' },
+      { code: 'M03', section: 'M', desc: 'Plinthes électriques d\'appoint, planchers chauffants SDB et sorties hottes', unit: 'forfait', qty: 1, price: 6000, note: 'Thermostats électroniques programmables', finishTier: 'mep' },
+
+      // Section N — 25 300 $
+      { code: 'N01', section: 'N', desc: 'Pose de panneaux de gypse sur murs et plafonds (RDC)', unit: 'forfait', qty: 1, price: 11800, note: 'Gypse résistant à l\'humidité dans les SDB', finishTier: 'interior' },
+      { code: 'N02', section: 'N', desc: 'Tirage de joints (3 couches) et sablage prêt à peindre', unit: 'forfait', qty: 1, price: 7500, note: 'Finition soignée niveau 4', finishTier: 'interior' },
+      { code: 'N03', section: 'N', desc: 'Apprêt et peinture intérieure complète (2 couches de finition)', unit: 'forfait', qty: 1, price: 6000, note: 'Murs, plafonds, portes et boiseries', finishTier: 'interior' },
+
+      // Section O — 17 405 $
+      { code: 'O01', section: 'O', desc: 'Plancher bois d\'ingénierie / vinyle de luxe (aire ouverte et chambres)', unit: 'forfait', qty: 1, price: 11905, note: 'Environ 1 180 pi² posés avec membrane acoustique', finishTier: 'interior' },
+      { code: 'O02', section: 'O', desc: 'Céramique grand format (entrée, 2 salles de bain et buanderie)', unit: 'forfait', qty: 1, price: 5500, note: 'Inclus membrane de désolidarisation et coulis', finishTier: 'interior' },
+
+      // Section P — 30 700 $
+      { code: 'P01', section: 'P', desc: 'Armoires de cuisine sur mesure et îlot central (8 à 9 pi)', unit: 'forfait', qty: 1, price: 18500, note: 'Caissons mélamine, façades polymère/laque, quincaillerie amortie', finishTier: 'interior' },
+      { code: 'P02', section: 'P', desc: 'Comptoirs de quartz (3 cm) et dosseret en céramique', unit: 'forfait', qty: 1, price: 7200, note: 'Inclus retombée sur l\'îlot', finishTier: 'interior' },
+      { code: 'P03', section: 'P', desc: 'Évier sous plan, robinetterie cuisine et installation complète', unit: 'forfait', qty: 1, price: 5000, note: 'Raccordement lave-vaisselle et hotte inclus', finishTier: 'interior' },
+
+      // Section Q — 15 600 $
+      { code: 'Q01', section: 'Q', desc: 'Salle de bain principale : douche verre/céramique, bain autoportant, vanité', unit: 'forfait', qty: 1, price: 9800, note: 'Comptoir quartz et niche éclairée', finishTier: 'interior' },
+      { code: 'Q02', section: 'Q', desc: 'Salle de bain secondaire : bain-douche acrylique/céramique, vanité, accessoires', unit: 'forfait', qty: 1, price: 5800, note: 'Inclus lingerie / rangement', finishTier: 'interior' },
+
+      // Section R — 16 000 $
+      { code: 'R01', section: 'R', desc: 'Portes intérieures âme pleine, cadrages, plinthes modernes et poignées', unit: 'forfait', qty: 1, price: 8500, note: 'Quincaillerie noire mate', finishTier: 'interior' },
+      { code: 'R02', section: 'R', desc: 'Aménagement garde-robes, walk-in chambre principale et salle de lavage', unit: 'forfait', qty: 1, price: 4500, note: 'Tablettes et tringles sur mesure', finishTier: 'interior' },
+      { code: 'R03', section: 'R', desc: 'Escalier intérieur en bois franc vers le sous-sol et garde-corps', unit: 'forfait', qty: 1, price: 3000, note: 'Marches merisier/chêne teintes', finishTier: 'interior' },
+
+      // Section S — 8 500 $
+      { code: 'S01', section: 'S', desc: 'Porte de garage sectionnelle isolée foncée avec fenêtres et ouvre-porte', unit: 'forfait', qty: 1, price: 4500, note: 'Moteur silencieux à courroie et clavier extérieur', finishTier: 'envelope' },
+      { code: 'S02', section: 'S', desc: 'Finition intérieure du garage (gypse coupe-feu, joints, peinture, cuve)', unit: 'forfait', qty: 1, price: 4000, note: 'Inclus sortie d\'eau chaude/froide', finishTier: 'interior' },
+
+      // Section T — 30 000 $
+      { code: 'T01', section: 'T', desc: 'Entrée charretière asphaltée ou pavé uni (bordures incluses)', unit: 'forfait', qty: 1, price: 11500, note: 'Fondation granulaire compactée', finishTier: 'exterior' },
+      { code: 'T02', section: 'T', desc: 'Terrasse arrière / patio en bois traité/composite et rampes aluminium noir', unit: 'forfait', qty: 1, price: 9500, note: 'Inclus garde-corps perron avant', finishTier: 'exterior' },
+      { code: 'T03', section: 'T', desc: 'Terre végétale, tourbe / gazonnement et plantation de base', unit: 'forfait', qty: 1, price: 9000, note: 'Aménagement façade et cour arrière', finishTier: 'exterior' },
+
+      // Section U — 6 900 $
+      { code: 'U01', section: 'U', desc: 'Conteneurs à déchets, toilette chimique de chantier et nettoyage final', unit: 'forfait', qty: 1, price: 3400, note: 'Gestion des résidus de construction', finishTier: 'none' },
+      { code: 'U02', section: 'U', desc: 'Location d\'équipements, chauffage temporaire d\'hiver et protection', unit: 'forfait', qty: 1, price: 3500, note: 'Protection des planchers et fenêtres', finishTier: 'none' }
+    ];
+
+    // État global de l'application
+    function defaultState() {
+      return {
+        activeTab: 'sommaire',
+        finishLevel: 'standard',
+        scenarioBase: 'standard',
+        landSector: '120000',
+        municipalServices: 'municipal',
+        contingencyRate: 0.075,
+        taxRegime: 'standard_hors_terrain',
+        filterSection: 'ALL',
+        filterStatus: 'ALL',
+        searchQuery: '',
+        collapsedSections: {},
+        items: []
+      };
+    }
+    let appState = defaultState();
+
+    // Initialiser items avec copie profonde
+    function cloneDefaultItems() {
+      return DEFAULT_ITEMS.map(item => ({
+        ...item,
+        taxable: item.taxable !== false,
+        basePrice: item.price,
+        baseQty: item.qty,
+        isCustom: false,
+        isModified: false,
+        manualPrice: false
+      }));
+    }
+
+    // Code unique pour un poste personnalisé (jamais de doublon, même après suppression)
+    function nextCustomCode(section, items) {
+      const used = new Set(items.map(i => i.code));
+      let n = items.filter(i => i.section === section).length + 1;
+      let code;
+      do {
+        code = `${section}${String(n).padStart(2, '0')}+`;
+        n++;
+      } while (used.has(code));
+      return code;
+    }
+
+    function scenarioPriceFor(item, level) {
+      const m = FINISH_MULTIPLIERS[level] || FINISH_MULTIPLIERS.standard;
+      return Math.round(item.basePrice * (m[item.finishTier] || 1));
+    }
+
+    function refreshModified(item) {
+      if (item.isCustom) { item.isModified = true; return; }
+      item.isModified = (item.price !== item.basePrice) || (item.qty !== item.baseQty);
+    }
+
+    // Nettoie / migre un état sauvegardé (anciennes versions, doublons de codes, champs manquants)
+    function normalizeState(legacy) {
+      if (!FINISH_MULTIPLIERS[appState.scenarioBase]) {
+        appState.scenarioBase = FINISH_MULTIPLIERS[appState.finishLevel] ? appState.finishLevel : 'standard';
+      }
+      appState.finishLevel = appState.scenarioBase;
+
+      const seen = new Set();
+      appState.items.forEach(item => {
+        item.qty = Number(item.qty) || 0;
+        item.price = Number(item.price) || 0;
+        if (typeof item.taxable !== 'boolean') item.taxable = !(item.code === 'A01' || item.code === 'A03');
+        if (item.basePrice === undefined) item.basePrice = item.price;
+        if (item.baseQty === undefined) item.baseQty = item.qty;
+        if (!item.finishTier) item.finishTier = 'none';
+        if (seen.has(item.code)) {
+          item.code = nextCustomCode(item.section, appState.items);
+          item.isCustom = true;
+        }
+        seen.add(item.code);
+        if (legacy && !item.isCustom && item.finishTier !== 'none') {
+          item.manualPrice = item.price !== scenarioPriceFor(item, appState.scenarioBase);
+        } else if (typeof item.manualPrice !== 'boolean') {
+          item.manualPrice = false;
+        }
+      });
+    }
+
+    // Charger depuis localStorage si disponible
+    function loadState() {
+      let loaded = false;
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+            const legacy = !parsed.scenarioBase;
+            appState = { ...defaultState(), ...parsed };
+            normalizeState(legacy);
+            loaded = true;
+          }
+        }
+      } catch (e) {
+        console.warn('Impossible de lire localStorage:', e);
+        appState = defaultState();
+      }
+      if (!loaded) appState.items = cloneDefaultItems();
+
+      // État transitoire : les filtres ne sont jamais restaurés (ils ne correspondraient pas aux champs affichés)
+      appState.filterSection = 'ALL';
+      appState.filterStatus = 'ALL';
+      appState.searchQuery = '';
+      if (!['sommaire', 'estimation', 'hypotheses'].includes(appState.activeTab)) appState.activeTab = 'sommaire';
+    }
+
+    // Sauvegarder dans localStorage (sans l'état transitoire des filtres)
+    function saveState() {
+      try {
+        const { filterSection, filterStatus, searchQuery, ...persist } = appState;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(persist));
+      } catch (e) {
+        console.warn('Impossible de sauvegarder dans localStorage:', e);
+      }
+    }
+
+    // Formatage monétaire québécois (ex: 741 483 $)
+    function formatCAD(amount, decimals = 0) {
+      const rounded = decimals === 0 ? Math.round(amount) : Number(amount.toFixed(decimals));
+      return rounded.toLocaleString('fr-CA', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      }) + ' $';
+    }
+
+    function formatPct(value) {
+      return value.toLocaleString('fr-CA', {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1
+      }) + ' %';
+    }
+
+    // Notification Toast non-bloquante
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-slate-900 text-white border-emerald-500'
+        : 'bg-amber-900 text-white border-amber-400';
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl border-l-4 text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors}`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${type === 'success' ? 'bg-emerald-400' : 'bg-amber-300'}"></span>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Calcul complet des totaux, sous-totaux, imprévus et taxes
+    //  - Imprévus : calculés sur les sections B à U SEULEMENT (terrain et acquisition, section A, exclus)
+    //  - Assiette taxable : postes marqués taxables (A01 terrain et A03 droits de mutation exclus par défaut) + imprévus
+    function calculateTotals() {
+      const sectionTotals = {};
+      SECTIONS_META.forEach(s => { sectionTotals[s.id] = 0; });
+
+      let subtotalAU = 0;
+      let acquisitionTotal = 0;   // section A
+      let constructionTotal = 0;  // sections B à U
+      let constructionDS = 0;     // sections D à S (construction pure)
+      let landA01Total = 0;
+      let taxableItemsTotal = 0;
+      let nonTaxableTotal = 0;
+
+      const categoryTotals = { terrain: 0, structure: 0, mecanique: 0, finition: 0, frais: 0 };
+      const sectionCatMap = {};
+      SECTIONS_META.forEach(s => { sectionCatMap[s.id] = s.category; });
+
+      appState.items.forEach(item => {
+        const lineTotal = (Number(item.qty) || 0) * (Number(item.price) || 0);
+        if (sectionTotals[item.section] !== undefined) sectionTotals[item.section] += lineTotal;
+        subtotalAU += lineTotal;
+
+        if (item.section === 'A') acquisitionTotal += lineTotal; else constructionTotal += lineTotal;
+        if (CONSTRUCTION_SECTIONS.includes(item.section)) constructionDS += lineTotal;
+        if (item.code === 'A01') landA01Total += lineTotal;
+
+        let taxable = item.taxable !== false;
+        if (item.code === 'A01' && appState.taxRegime === 'terrain_taxable') taxable = true;
+        if (taxable) taxableItemsTotal += lineTotal; else nonTaxableTotal += lineTotal;
+
+        const cat = sectionCatMap[item.section] || 'frais';
+        categoryTotals[cat] += lineTotal;
+      });
+
+      const contingencyAmount = Math.round(constructionTotal * appState.contingencyRate);
+      const subtotalBeforeTax = subtotalAU + contingencyAmount;
+      const taxableBase = taxableItemsTotal + contingencyAmount;
+
+      const tpsAmount = Math.round(taxableBase * 0.05);
+      const tvqAmount = Math.round(taxableBase * 0.09975);
+
+      let rebateAmount = 0;
+      if (appState.taxRegime === 'remboursement_neuf') {
+        rebateAmount = Math.min(tpsAmount, NEW_HOME_REBATE_CAP);
+      }
+
+      const totalTaxesNet = tpsAmount + tvqAmount - rebateAmount;
+      const grandTotalTTC = subtotalBeforeTax + totalTaxesNet;
+
+      return {
+        sectionTotals,
+        subtotalAU,
+        acquisitionTotal,
+        landA01Total,
+        constructionHorsTerrain: constructionTotal,
+        constructionDS,
+        contingencyAmount,
+        subtotalBeforeTax,
+        taxableBase,
+        nonTaxableTotal,
+        tpsAmount,
+        tvqAmount,
+        rebateAmount,
+        totalTaxesNet,
+        grandTotalTTC,
+        costPerSqftConst: constructionDS / LIVING_AREA_SQFT,
+        costPerSqftTTC: grandTotalTTC / LIVING_AREA_SQFT,
+        categoryTotals
+      };
+    }
+
+    // $/pi² de construction (D à S) d'un scénario, calculé sur les valeurs d'origine
+    function scenarioSqft(level) {
+      const m = FINISH_MULTIPLIERS[level];
+      const total = DEFAULT_ITEMS
+        .filter(i => CONSTRUCTION_SECTIONS.includes(i.section))
+        .reduce((sum, i) => sum + i.qty * Math.round(i.price * (m[i.finishTier] || 1)), 0);
+      return total / LIVING_AREA_SQFT;
+    }
+
+    function fmt2(n) {
+      return n.toLocaleString('fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // Libellés du menu « Niveau de finition » : toujours calculés à partir des vraies données
+    function initFinishOptions() {
+      const sel = document.getElementById('select-finish-level');
+      Array.from(sel.options).forEach(opt => {
+        const level = opt.value;
+        if (!FINISH_MULTIPLIERS[level]) return;
+        opt.textContent = `${FINISH_LABELS[level]} — ≈ ${Math.round(scenarioSqft(level))} $/pi² (construction D à S)`;
+      });
+    }
+
+    function countManualOverrides() {
+      return appState.items.filter(i => !i.isCustom && i.finishTier !== 'none' && i.manualPrice).length;
+    }
+
+    function refreshFinishUI() {
+      document.getElementById('select-finish-level').value = appState.finishLevel;
+      const m = FINISH_MULTIPLIERS[appState.finishLevel];
+      document.getElementById('finish-hint').textContent =
+        'Multiplicateurs : ' + Object.keys(TIER_LABELS).map(k => `${TIER_LABELS[k]} ×${fmt2(m[k])}`).join(' · ') + '. ';
+      const n = countManualOverrides();
+      const note = document.getElementById('finish-manual-note');
+      note.classList.toggle('hidden', n === 0);
+      document.getElementById('finish-manual-text').textContent =
+        n > 0 ? `${n} poste${n > 1 ? 's' : ''} modifié${n > 1 ? 's' : ''} manuellement (conservé${n > 1 ? 's' : ''} lors des changements de scénario).` : '';
+    }
+
+    // Application du scénario de finition (Menu déroulant 1 du Sommaire)
+    // Ne touche ni aux postes sans finition, ni aux postes personnalisés, ni aux prix modifiés manuellement.
+    function applyFinishScenario(level) {
+      if (!FINISH_MULTIPLIERS[level]) level = 'standard';
+      appState.finishLevel = level;
+      appState.scenarioBase = level;
+
+      let preserved = 0;
+      appState.items.forEach(item => {
+        if (item.isCustom || item.finishTier === 'none') return;
+        if (item.manualPrice) { preserved++; return; }
+        item.price = scenarioPriceFor(item, level);
+        refreshModified(item);
+      });
+      return preserved;
+    }
+
+    // Application du secteur de terrain (Menu déroulant 2 du Sommaire)
+    function applyLandSector(val) {
+      appState.landSector = val;
+      if (val === 'custom') return;
+      const price = Number(val);
+      const a01 = appState.items.find(i => i.code === 'A01');
+      if (a01) {
+        a01.qty = 1;
+        a01.price = price;
+        refreshModified(a01);
+      }
+    }
+
+    // Application des services municipaux (Menu déroulant 3 du Sommaire)
+    function applyMunicipalServices(mode) {
+      appState.municipalServices = mode;
+      if (mode === 'custom') return;
+      const a05 = appState.items.find(i => i.code === 'A05');
+      const c02 = appState.items.find(i => i.code === 'C02');
+      const vals = mode === 'municipal' ? { a05: 0, c02: 12000 } : { a05: 1800, c02: 28500 };
+      if (a05) { a05.qty = 1; a05.price = vals.a05; refreshModified(a05); }
+      if (c02) { c02.qty = 1; c02.price = vals.c02; refreshModified(c02); }
+    }
+
+    // Changement d'onglet
+    function switchTab(tabName, scroll = true) {
+      appState.activeTab = tabName;
+      saveState();
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isTarget = btn.dataset.tab === tabName;
+        if (isTarget) {
+          btn.classList.add('bg-white', 'text-slate-950', 'font-semibold', 'shadow-xs');
+          btn.classList.remove('text-slate-300', 'font-medium');
+        } else {
+          btn.classList.remove('bg-white', 'text-slate-950', 'font-semibold', 'shadow-xs');
+          btn.classList.add('text-slate-300', 'font-medium');
+        }
+      });
+
+      ['sommaire', 'estimation', 'hypotheses'].forEach(name => {
+        const panel = document.getElementById(`tab-${name}`);
+        if (panel) panel.classList.toggle('hidden', name !== tabName);
+      });
+
+      if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Navigation directe depuis le Sommaire vers une section de l'Estimation A à Z
+    function jumpToSection(sectionId) {
+      appState.filterSection = sectionId;
+      appState.filterStatus = 'ALL';
+      appState.searchQuery = '';
+      appState.collapsedSections[sectionId] = false;
+
+      document.getElementById('filter-section').value = sectionId;
+      document.getElementById('filter-status').value = 'ALL';
+      document.getElementById('search-items').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+
+      renderEstimationTab();
+      switchTab('estimation');
+    }
+
+    // Rendu du graphique Donut SVG pur
+    function renderDonutChart(totals) {
+      const svg = document.getElementById('donut-chart-svg');
+      const legend = document.getElementById('donut-legend');
+      const centerText = document.getElementById('donut-center-total');
+
+      const overheadAndTaxes = totals.contingencyAmount + totals.totalTaxesNet;
+
+      const slices = [
+        { label: 'Terrain & acquisition (A)', value: totals.categoryTotals.terrain, color: '#0f172a' },
+        { label: 'Structure & enveloppe (D à J)', value: totals.categoryTotals.structure, color: '#166534' },
+        { label: 'Finition intérieure & garage (N à S)', value: totals.categoryTotals.finition, color: '#d97706' },
+        { label: 'Mécanique CVAC / Plomb. / Élec. (K à M)', value: totals.categoryTotals.mecanique, color: '#0284c7' },
+        { label: 'Frais, études, ext., imprévus & taxes', value: totals.categoryTotals.frais + overheadAndTaxes, color: '#64748b' }
+      ];
+
+      const total = slices.reduce((acc, s) => acc + s.value, 0) || 1;
+      const radius = 46;
+      const circumference = 2 * Math.PI * radius;
+
+      // Nettoyer les anciens cercles dynamiques
+      svg.querySelectorAll('.donut-segment').forEach(el => el.remove());
+
+      let cumulativeOffset = 0;
+      legend.innerHTML = '';
+
+      slices.forEach(slice => {
+        const pct = (slice.value / total) * 100;
+        const dashLength = (slice.value / total) * circumference;
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', '60');
+        circle.setAttribute('cy', '60');
+        circle.setAttribute('r', String(radius));
+        circle.setAttribute('fill', 'none');
+        circle.setAttribute('stroke', slice.color);
+        circle.setAttribute('stroke-width', '16');
+        circle.setAttribute('stroke-dasharray', `${dashLength} ${circumference}`);
+        circle.setAttribute('stroke-dashoffset', String(-cumulativeOffset));
+        circle.setAttribute('class', 'donut-segment transition-all duration-500');
+        svg.appendChild(circle);
+
+        cumulativeOffset += dashLength;
+
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'flex items-center justify-between gap-2';
+        itemDiv.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${slice.color}"></span>
+            <span class="text-slate-700 truncate" title="${slice.label}">${slice.label}</span>
+          </div>
+          <div class="text-right shrink-0 font-mono">
+            <span class="font-semibold text-slate-900">${formatCAD(slice.value)}</span>
+            <span class="text-slate-400 ml-1">(${pct.toFixed(1)}%)</span>
+          </div>
+        `;
+        legend.appendChild(itemDiv);
+      });
+
+      centerText.textContent = formatCAD(totals.grandTotalTTC);
+    }
+
+    // Rendu de l'onglet 1 : Sommaire
+    function renderSommaireTab(totals) {
+      const tbody = document.getElementById('summary-sections-tbody');
+      tbody.innerHTML = '';
+
+      SECTIONS_META.forEach(sec => {
+        const amount = totals.sectionTotals[sec.id] || 0;
+        const pct = totals.subtotalAU > 0 ? (amount / totals.subtotalAU) * 100 : 0;
+        const barWidth = Math.min(100, Math.max(1, pct * 4.2)); // Échelle visuelle lisible
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-amber-50/60 transition cursor-pointer group';
+        tr.onclick = () => jumpToSection(sec.id);
+        tr.innerHTML = `
+          <td class="py-2.5 px-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-md bg-slate-800 text-white group-hover:bg-forest-800 font-mono text-xs font-bold flex items-center justify-center shrink-0 transition">
+                ${sec.id}
+              </span>
+              <span class="font-medium text-slate-800 group-hover:text-slate-950">${sec.title}</span>
+            </div>
+          </td>
+          <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-900 whitespace-nowrap">
+            ${formatCAD(amount)}
+          </td>
+          <td class="py-2.5 px-4 text-right font-mono text-xs text-slate-500 whitespace-nowrap">
+            ${formatPct(pct)}
+          </td>
+          <td class="py-2.5 px-4 hidden sm:table-cell">
+            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+              <div class="bg-forest-700 group-hover:bg-amber-500 h-2 rounded-full transition-all duration-300" style="width: ${barWidth}%"></div>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('summary-subtotal-au').textContent = formatCAD(totals.subtotalAU);
+
+      // Bloc synthèse budgétaire & taxes
+      document.getElementById('fin-subtotal-au').textContent = formatCAD(totals.subtotalAU);
+      document.getElementById('fin-land-only').textContent = formatCAD(totals.acquisitionTotal);
+      document.getElementById('fin-const-only').textContent = formatCAD(totals.constructionHorsTerrain);
+      document.getElementById('fin-cont-pct').textContent = formatPct(appState.contingencyRate * 100);
+      document.getElementById('fin-contingency').textContent = '+ ' + formatCAD(totals.contingencyAmount);
+      document.getElementById('fin-before-tax').textContent = formatCAD(totals.subtotalBeforeTax);
+      document.getElementById('fin-taxable-base').textContent = formatCAD(totals.taxableBase);
+      document.getElementById('fin-nontaxable').textContent = formatCAD(totals.nonTaxableTotal);
+      document.getElementById('fin-tps').textContent = formatCAD(totals.tpsAmount);
+      document.getElementById('fin-tvq').textContent = formatCAD(totals.tvqAmount);
+
+      const rebateRow = document.getElementById('fin-rebate-row');
+      if (totals.rebateAmount > 0) {
+        rebateRow.classList.remove('hidden');
+        document.getElementById('fin-rebate').textContent = '- ' + formatCAD(totals.rebateAmount);
+      } else {
+        rebateRow.classList.add('hidden');
+      }
+
+      document.getElementById('fin-grand-total').textContent = formatCAD(totals.grandTotalTTC);
+      document.getElementById('fin-sqft-const').textContent = `${Math.round(totals.costPerSqftConst)} $/pi²`;
+      document.getElementById('fin-sqft-total').textContent = `${Math.round(totals.costPerSqftTTC)} $/pi²`;
+
+      // Description du régime fiscal sélectionné
+      const taxDesc = document.getElementById('tax-regime-desc');
+      if (appState.taxRegime === 'standard_hors_terrain') {
+        taxDesc.textContent = 'Le terrain (A01) est exonéré (vendeur particulier) et les droits de mutation (A03) ne sont pas taxables : les taxes s\'appliquent sur les autres postes + imprévus (calculés sur B à U).';
+      } else if (appState.taxRegime === 'terrain_taxable') {
+        taxDesc.textContent = 'Le terrain (A01) est inclus dans l\'assiette taxable (achat auprès d\'un promoteur ou entrepreneur assujetti à la TPS/TVQ). Les droits de mutation (A03) restent non taxables.';
+      } else {
+        taxDesc.textContent = 'Intègre une estimation INDICATIVE du remboursement fédéral TPS habitation neuve (plafond de ' + formatCAD(NEW_HOME_REBATE_CAP) + ' à valider avec votre comptable).';
+      }
+
+      renderDonutChart(totals);
+    }
+
+    // Rendu de l'onglet 2 : Estimation A à Z
+    function renderEstimationTab() {
+      const container = document.getElementById('estimation-sections-container');
+      container.innerHTML = '';
+
+      const query = appState.searchQuery.trim().toLowerCase();
+      let visibleSectionCount = 0;
+
+      SECTIONS_META.forEach(sec => {
+        if (appState.filterSection !== 'ALL' && appState.filterSection !== sec.id) {
+          return;
+        }
+
+        // Filtrer les postes de cette section
+        const secItems = appState.items.filter(item => {
+          if (item.section !== sec.id) return false;
+          const total = (Number(item.qty) || 0) * (Number(item.price) || 0);
+
+          if (appState.filterStatus === 'ACTIVE' && total <= 0) return false;
+          if (appState.filterStatus === 'ZERO' && total > 0) return false;
+          if (appState.filterStatus === 'MODIFIED' && !item.isModified && !item.isCustom) return false;
+
+          if (query) {
+            const hay = `${esc(item.code)} ${item.desc} ${item.note || ''}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+
+        if (secItems.length === 0) return;
+        visibleSectionCount++;
+
+        // Sous-total complet de la section (tous postes de la section)
+        const fullSectionTotal = appState.items
+          .filter(i => i.section === sec.id)
+          .reduce((sum, i) => sum + ((Number(i.qty) || 0) * (Number(i.price) || 0)), 0);
+
+        const isCollapsed = !!appState.collapsedSections[sec.id];
+
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl shadow-sm border border-stonewarm-200 overflow-hidden';
+
+        // En-tête accordéon de section
+        const header = document.createElement('div');
+        header.className = 'px-4 sm:px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3 cursor-pointer select-none hover:bg-slate-800 transition';
+        header.onclick = () => {
+          appState.collapsedSections[sec.id] = !isCollapsed;
+          saveState();
+          renderEstimationTab();
+        };
+
+        header.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-amber-400 text-slate-950 font-mono text-xs font-extrabold flex items-center justify-center shrink-0">
+              ${sec.id}
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-sm sm:text-base font-bold truncate">${sec.title}</h3>
+              <p class="text-[11px] text-slate-400">${secItems.length} poste${secItems.length > 1 ? 's' : ''} affiché${secItems.length > 1 ? 's' : ''}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="text-right">
+              <span class="block text-[10px] uppercase tracking-wider text-slate-400">Sous-total ${sec.id}</span>
+              <span id="sec-subtotal-${sec.id}" class="font-mono text-sm sm:text-base font-bold text-emerald-400">${formatCAD(fullSectionTotal)}</span>
+            </div>
+            <svg class="w-5 h-5 text-slate-400 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+            </svg>
+          </div>
+        `;
+        card.appendChild(header);
+
+        if (!isCollapsed) {
+          const tableWrap = document.createElement('div');
+          tableWrap.className = 'overflow-x-auto';
+
+          const table = document.createElement('table');
+          table.className = 'w-full text-left border-collapse';
+          table.innerHTML = `
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 px-3 sm:px-4 w-20">Code</th>
+                <th class="py-2.5 px-3 sm:px-4">Description des travaux / matériaux</th>
+                <th class="py-2.5 px-3 w-28">Unité</th>
+                <th class="py-2.5 px-3 w-24 text-right">Qté</th>
+                <th class="py-2.5 px-3 w-36 text-right">Prix unitaire ($)</th>
+                <th class="py-2.5 px-3 sm:px-4 w-32 text-right">Total ($)</th>
+                <th class="py-2.5 px-3 hidden xl:table-cell">Notes &amp; hypothèses</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-sm"></tbody>
+          `;
+
+          const tbody = table.querySelector('tbody');
+
+          secItems.forEach(item => {
+            const lineTotal = (Number(item.qty) || 0) * (Number(item.price) || 0);
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-stonewarm-50/90 transition';
+
+            const units = ['forfait', 'pi²', 'pi lin.', 'unité', 'voyage', 'heure'];
+            const unitOptions = units.map(u => `<option value="${u}" ${item.unit === u ? 'selected' : ''}>${u}</option>`).join('');
+
+            tr.innerHTML = `
+              <td class="py-2.5 px-3 sm:px-4 font-mono text-xs font-bold text-slate-600 align-middle">
+                <span class="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 border border-slate-200 ${item.isModified || item.isCustom ? 'sheet-modified-badge' : ''}">
+                  ${esc(item.code)}
+                </span>
+              </td>
+              <td class="py-2.5 px-3 sm:px-4 align-middle">
+                <div class="font-medium text-slate-900 leading-snug">${esc(item.desc)}${item.taxable === false ? ' <span class="ml-1 align-middle inline-flex px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-500">Non taxable</span>' : ''}</div>
+                <div class="text-xs text-slate-500 xl:hidden mt-0.5">${esc(item.note || '')}</div>
+                ${item.isCustom ? `<button data-delete-code="${esc(item.code)}" class="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-800 cursor-pointer no-print">✕ Supprimer ce poste</button>` : ''}
+              </td>
+              <td class="py-2.5 px-3 align-middle">
+                <select data-code="${esc(item.code)}" data-field="unit" class="item-input w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 focus:border-forest-800 focus:outline-none cursor-pointer">
+                  ${unitOptions}
+                </select>
+              </td>
+              <td class="py-2.5 px-3 align-middle">
+                <input type="number" step="any" min="0" data-code="${esc(item.code)}" data-field="qty" value="${Number(item.qty) || 0}" class="item-input w-full rounded-lg sheet-editable px-2.5 py-1.5 text-right font-mono text-xs sm:text-sm font-semibold text-slate-900" aria-label="Quantité ${esc(item.code)}" />
+              </td>
+              <td class="py-2.5 px-3 align-middle">
+                <input type="number" step="any" min="0" data-code="${esc(item.code)}" data-field="price" value="${Number(item.price) || 0}" class="item-input w-full rounded-lg sheet-editable px-2.5 py-1.5 text-right font-mono text-xs sm:text-sm font-semibold text-slate-900" aria-label="Prix unitaire ${esc(item.code)}" />
+              </td>
+              <td class="py-2.5 px-3 sm:px-4 text-right font-mono font-bold text-slate-900 align-middle whitespace-nowrap" id="line-total-${esc(item.code)}">
+                ${formatCAD(lineTotal)}
+              </td>
+              <td class="py-2.5 px-3 text-xs text-slate-500 align-middle hidden xl:table-cell">
+                ${esc(item.note || '—')}
+              </td>
+            `;
+            tbody.appendChild(tr);
+          });
+
+          tableWrap.appendChild(table);
+          card.appendChild(tableWrap);
+        }
+
+        container.appendChild(card);
+      });
+
+      if (visibleSectionCount === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-10 text-center border border-stonewarm-200">
+            <p class="text-base font-bold text-slate-800">Aucun poste ne correspond à vos critères de recherche.</p>
+            <p class="text-xs text-slate-500 mt-1">Essayez de réinitialiser les filtres de section ou d'effacer le mot-clé.</p>
+          </div>
+        `;
+      }
+
+      // Attacher les écouteurs d'édition en direct sans perdre le focus
+      container.querySelectorAll('.item-input').forEach(input => {
+        input.addEventListener('input', handleItemFieldChange);
+        input.addEventListener('change', handleItemFieldChange);
+      });
+
+      container.querySelectorAll('[data-delete-code]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const code = e.currentTarget.dataset.deleteCode;
+          appState.items = appState.items.filter(i => i.code !== code);
+          saveState();
+          renderEstimationTab();
+          updateAllMetrics();
+          showToast(`Poste ${esc(code)} supprimé.`);
+        });
+      });
+    }
+
+    // Gestionnaire d'édition directe d'une ligne dans Estimation A à Z
+    function handleItemFieldChange(e) {
+      const code = e.target.dataset.code;
+      const field = e.target.dataset.field;
+      const item = appState.items.find(i => i.code === code);
+      if (!item) return;
+
+      if (field === 'unit') {
+        item.unit = e.target.value;
+      } else if (field === 'qty') {
+        item.qty = Math.max(0, parseFloat(e.target.value) || 0);
+        refreshModified(item);
+      } else if (field === 'price') {
+        item.price = Math.max(0, parseFloat(e.target.value) || 0);
+        refreshModified(item);
+        // Un prix différent du prix du scénario actif est une modification manuelle, protégée des changements de scénario
+        if (!item.isCustom && item.finishTier !== 'none') {
+          item.manualPrice = item.price !== scenarioPriceFor(item, appState.scenarioBase);
+        }
+      }
+
+      // Synchroniser les menus déroulants du Sommaire si A01, A05 ou C02 changent manuellement
+      if (code === 'A01') {
+        const landSel = document.getElementById('select-land-sector');
+        const presetValues = ['120000', '35000', '85000', '225000'];
+        const strVal = String(item.price);
+        if (item.qty === 1 && presetValues.includes(strVal)) {
+          appState.landSector = strVal;
+          landSel.value = strVal;
+        } else {
+          appState.landSector = 'custom';
+          landSel.value = 'custom';
+        }
+      } else if (code === 'A05' || code === 'C02') {
+        const a05 = appState.items.find(i => i.code === 'A05');
+        const c02 = appState.items.find(i => i.code === 'C02');
+        const munSel = document.getElementById('select-municipal-services');
+        if (a05 && c02 && a05.price === 0 && c02.price === 12000) {
+          appState.municipalServices = 'municipal';
+          munSel.value = 'municipal';
+        } else if (a05 && c02 && a05.price === 1800 && c02.price === 28500) {
+          appState.municipalServices = 'non_desservi';
+          munSel.value = 'non_desservi';
+        } else {
+          appState.municipalServices = 'custom';
+          munSel.value = 'custom';
+        }
+      }
+
+      // Mettre à jour le total de la ligne et le sous-total de section immédiatement
+      const lineTotal = (Number(item.qty) || 0) * (Number(item.price) || 0);
+      const lineCell = document.getElementById(`line-total-${code}`);
+      if (lineCell) lineCell.textContent = formatCAD(lineTotal);
+
+      const secTotal = appState.items
+        .filter(i => i.section === item.section)
+        .reduce((sum, i) => sum + ((Number(i.qty) || 0) * (Number(i.price) || 0)), 0);
+      const secHeaderSpan = document.getElementById(`sec-subtotal-${item.section}`);
+      if (secHeaderSpan) secHeaderSpan.textContent = formatCAD(secTotal);
+
+      saveState();
+      updateAllMetrics();
+      refreshFinishUI();
+    }
+
+    // Mise à jour globale des KPI, du Sommaire et des pieds de page
+    function updateAllMetrics() {
+      const totals = calculateTotals();
+
+      // Bandeau KPI supérieur
+      document.getElementById('kpi-total-ttc').textContent = formatCAD(totals.grandTotalTTC);
+      document.getElementById('kpi-hors-terrain').textContent = formatCAD(totals.constructionHorsTerrain);
+      document.getElementById('kpi-cost-sqft').textContent = `${Math.round(totals.costPerSqftConst)} $/pi²`;
+      document.getElementById('kpi-contingency-rate').textContent = formatPct(appState.contingencyRate * 100);
+      document.getElementById('kpi-contingency').textContent = formatCAD(totals.contingencyAmount);
+      document.getElementById('kpi-taxes-badge').textContent = `Taxes : ${formatCAD(totals.totalTaxesNet)}`;
+
+      // Pied de page onglet Estimation A à Z
+      document.getElementById('est-foot-au').textContent = formatCAD(totals.subtotalAU);
+      document.getElementById('est-foot-cont').textContent = formatCAD(totals.contingencyAmount);
+      document.getElementById('est-foot-tax').textContent = formatCAD(totals.totalTaxesNet);
+      document.getElementById('est-foot-ttc').textContent = formatCAD(totals.grandTotalTTC);
+
+      // Onglet Hypothèses : poids des frais connexes calculé à partir du modèle
+      if (totals.constructionDS > 0) {
+        const pctAll = (totals.grandTotalTTC / totals.constructionDS - 1) * 100;
+        const pctNoLand = ((totals.grandTotalTTC - totals.acquisitionTotal) / totals.constructionDS - 1) * 100;
+        document.getElementById('hyp-overhead').textContent = '+' + Math.round(pctAll) + ' %';
+        document.getElementById('hyp-overhead-noland').textContent = '+' + Math.round(pctNoLand) + ' %';
+      }
+
+      // Onglet Sommaire
+      renderSommaireTab(totals);
+    }
+
+    // Exportation CSV compatible Excel / Google Sheets (UTF-8 avec BOM, séparateur « ; », décimales « , »)
+    function exportToCSV() {
+      const totals = calculateTotals();
+      const txt = v => {
+        let t = String(v ?? '');
+        if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; // neutralise l'injection de formules
+        return '"' + t.replace(/"/g, '""') + '"';
+      };
+      const num = v => String(Math.round((Number(v) || 0) * 100) / 100).replace('.', ',');
+
+      const rows = [
+        ['Code', 'Section', 'Description', 'Unité', 'Quantité', 'Prix unitaire ($)', 'Coût total ($)', 'Taxable', 'Notes'].map(txt)
+      ];
+
+      SECTIONS_META.forEach(sec => {
+        appState.items.filter(i => i.section === sec.id).forEach(item => {
+          const lineTotal = (Number(item.qty) || 0) * (Number(item.price) || 0);
+          rows.push([
+            txt(item.code), txt(`${sec.id} - ${sec.title}`), txt(item.desc), txt(item.unit),
+            num(item.qty), num(item.price), num(lineTotal), txt(item.taxable === false ? 'Non' : 'Oui'), txt(item.note || '')
+          ]);
+        });
+      });
+
+      const line = (label, amount) => ['', txt(label), '', '', '', '', num(amount), '', ''];
+      rows.push([]);
+      rows.push(line('SOUS-TOTAL SECTIONS A À U', totals.subtotalAU));
+      rows.push(line('dont Terrain et acquisition (section A)', totals.acquisitionTotal));
+      rows.push(line('dont Construction et frais (sections B à U)', totals.constructionHorsTerrain));
+      rows.push(line(`Réserve pour imprévus (${(appState.contingencyRate * 100).toFixed(1).replace('.', ',')} % sur B à U)`, totals.contingencyAmount));
+      rows.push(line('Sous-total avant taxes', totals.subtotalBeforeTax));
+      rows.push(line('Assiette taxable', totals.taxableBase));
+      rows.push(line('TPS (5,0 %)', totals.tpsAmount));
+      rows.push(line('TVQ (9,975 %)', totals.tvqAmount));
+      if (totals.rebateAmount > 0) rows.push(line('Remboursement habitation neuve estimé', -totals.rebateAmount));
+      rows.push(line('COÛT TOTAL ESTIMÉ TAXES INCLUSES', totals.grandTotalTTC));
+
+      const csvContent = '\uFEFF' + rows.map(r => r.join(';')).join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = '2026-12-07-estimation-maison-quebec.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('Fichier CSV exporté avec succès !');
+    }
+
+    // Initialisation au chargement du DOM
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+
+      // Peupler les menus déroulants de sections (Filtre Estimation + Modale Ajout)
+      const filterSectionSelect = document.getElementById('filter-section');
+      const newItemSectionSelect = document.getElementById('new-item-section');
+      SECTIONS_META.forEach(sec => {
+        const opt1 = document.createElement('option');
+        opt1.value = sec.id;
+        opt1.textContent = `${sec.id} — ${sec.title}`;
+        filterSectionSelect.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = sec.id;
+        opt2.textContent = `${sec.id} — ${sec.title}`;
+        newItemSectionSelect.appendChild(opt2);
+      });
+
+      // Synchroniser les contrôles UI avec l'état chargé
+      initFinishOptions();
+      refreshFinishUI();
+      document.getElementById('select-land-sector').value = appState.landSector;
+      document.getElementById('select-municipal-services').value = appState.municipalServices;
+      document.getElementById('select-contingency-rate').value = String(appState.contingencyRate);
+      document.getElementById('select-tax-regime').value = appState.taxRegime;
+
+      // Écouteurs de navigation des 3 onglets
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Écouteurs des 5 menus déroulants du Sommaire
+      document.getElementById('select-finish-level').addEventListener('change', (e) => {
+        const preserved = applyFinishScenario(e.target.value);
+        saveState();
+        renderEstimationTab();
+        updateAllMetrics();
+        refreshFinishUI();
+        showToast(preserved > 0
+          ? `Scénario appliqué — ${preserved} poste${preserved > 1 ? 's' : ''} modifié${preserved > 1 ? 's' : ''} manuellement conservé${preserved > 1 ? 's' : ''}.`
+          : 'Scénario de finition appliqué.');
+      });
+
+      document.getElementById('btn-clear-manual').addEventListener('click', () => {
+        appState.items.forEach(item => { if (!item.isCustom && item.finishTier !== 'none') item.manualPrice = false; });
+        applyFinishScenario(appState.scenarioBase);
+        saveState();
+        renderEstimationTab();
+        updateAllMetrics();
+        refreshFinishUI();
+        showToast('Prix des postes rétablis selon le scénario.');
+      });
+
+      document.getElementById('select-land-sector').addEventListener('change', (e) => {
+        applyLandSector(e.target.value);
+        saveState();
+        renderEstimationTab();
+        updateAllMetrics();
+        showToast('Valeur du terrain (A01) mise à jour.');
+      });
+
+      document.getElementById('select-municipal-services').addEventListener('change', (e) => {
+        applyMunicipalServices(e.target.value);
+        saveState();
+        renderEstimationTab();
+        updateAllMetrics();
+        showToast('Services municipaux (A05 / C02) mis à jour.');
+      });
+
+      document.getElementById('select-contingency-rate').addEventListener('change', (e) => {
+        appState.contingencyRate = parseFloat(e.target.value) || 0.075;
+        saveState();
+        updateAllMetrics();
+        showToast(`Réserve pour imprévus ajustée à ${(appState.contingencyRate * 100).toFixed(1)} %.`);
+      });
+
+      document.getElementById('select-tax-regime').addEventListener('change', (e) => {
+        appState.taxRegime = e.target.value;
+        saveState();
+        updateAllMetrics();
+        showToast('Régime de taxes mis à jour.');
+      });
+
+      // Boutons d'action du Sommaire
+      document.getElementById('btn-export-csv').addEventListener('click', exportToCSV);
+      document.getElementById('btn-print-pdf').addEventListener('click', () => window.print());
+
+      // Modale Réinitialisation
+      const resetModal = document.getElementById('reset-modal');
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+      document.getElementById('cancel-reset-btn').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (err) {
+          console.warn('Impossible de vider localStorage:', err);
+        }
+        appState = { ...defaultState(), activeTab: appState.activeTab, items: cloneDefaultItems() };
+        document.getElementById('select-finish-level').value = 'standard';
+        document.getElementById('select-land-sector').value = '120000';
+        document.getElementById('select-municipal-services').value = 'municipal';
+        document.getElementById('select-contingency-rate').value = '0.075';
+        document.getElementById('select-tax-regime').value = 'standard_hors_terrain';
+        document.getElementById('filter-section').value = 'ALL';
+        document.getElementById('filter-status').value = 'ALL';
+        document.getElementById('search-items').value = '';
+
+        saveState();
+        renderEstimationTab();
+        updateAllMetrics();
+        refreshFinishUI();
+
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        showToast('Valeurs d\'origine restaurées (' + formatCAD(calculateTotals().grandTotalTTC) + ' TTC).');
+      });
+
+      // Filtres de l'onglet Estimation A à Z
+      filterSectionSelect.addEventListener('change', (e) => {
+        appState.filterSection = e.target.value;
+        renderEstimationTab();
+      });
+
+      document.getElementById('filter-status').addEventListener('change', (e) => {
+        appState.filterStatus = e.target.value;
+        renderEstimationTab();
+      });
+
+      const searchInput = document.getElementById('search-items');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      searchInput.addEventListener('input', (e) => {
+        appState.searchQuery = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !e.target.value);
+        renderEstimationTab();
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        appState.searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        renderEstimationTab();
+      });
+
+      document.getElementById('btn-expand-all').addEventListener('click', () => {
+        appState.collapsedSections = {};
+        saveState();
+        renderEstimationTab();
+      });
+
+      document.getElementById('btn-collapse-all').addEventListener('click', () => {
+        SECTIONS_META.forEach(s => { appState.collapsedSections[s.id] = true; });
+        saveState();
+        renderEstimationTab();
+      });
+
+      // Modale Ajouter un poste personnalisé
+      const addModal = document.getElementById('add-item-modal');
+      const closeAddModal = () => {
+        addModal.classList.add('hidden');
+        addModal.classList.remove('flex');
+      };
+
+      document.getElementById('btn-open-add-modal').addEventListener('click', () => {
+        if (appState.filterSection !== 'ALL') {
+          newItemSectionSelect.value = appState.filterSection;
+        }
+        addModal.classList.remove('hidden');
+        addModal.classList.add('flex');
+      });
+      document.getElementById('close-add-modal-btn').addEventListener('click', closeAddModal);
+      document.getElementById('cancel-add-item-btn').addEventListener('click', closeAddModal);
+
+      document.getElementById('add-item-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const section = newItemSectionSelect.value;
+        const desc = document.getElementById('new-item-desc').value.trim();
+        const unit = document.getElementById('new-item-unit').value;
+        const qty = Math.max(0, parseFloat(document.getElementById('new-item-qty').value) || 0);
+        const price = Math.max(0, parseFloat(document.getElementById('new-item-price').value) || 0);
+        const note = document.getElementById('new-item-note').value.trim();
+
+        const code = nextCustomCode(section, appState.items);
+
+        appState.items.push({
+          code,
+          section,
+          desc,
+          unit,
+          qty,
+          price,
+          basePrice: price,
+          baseQty: qty,
+          note: note || 'Poste personnalisé ajouté par l\'utilisateur',
+          finishTier: 'none',
+          isCustom: true,
+          isModified: true,
+          manualPrice: false,
+          taxable: document.getElementById('new-item-taxable').checked
+        });
+
+        appState.collapsedSections[section] = false;
+        saveState();
+        renderEstimationTab();
+        updateAllMetrics();
+
+        document.getElementById('add-item-form').reset();
+        document.getElementById('new-item-qty').value = '1';
+        document.getElementById('new-item-price').value = '2500';
+        closeAddModal();
+        showToast(`Poste ${esc(code)} ajouté dans la section ${esc(section)}.`);
+      });
+
+      // Rendu initial complet
+      renderEstimationTab();
+      updateAllMetrics();
+      switchTab(appState.activeTab, false);
+    });
+  </script>
+</body>
+</html>
